@@ -37,6 +37,7 @@ static freedom_state_t s_state = {
     .disp_brightness     = 85,
     .disp_auto_rotate    = false,
     .disp_rotate_sec     = 10,
+    .split_active_pool   = 0,
 };
 
 static time_t s_last_autotune_ts = 0;
@@ -45,6 +46,28 @@ static time_t s_last_led_sync_ts = 0;
 static time_t s_last_disp_rot_ts = 0;
 static int    s_split_active_pool = 0; /* 0 or 1 */
 static uint32_t s_split_slot_counter = 0;
+static bool   s_hw_synced = false;
+
+static void json_escape_str(const char *src, char *dst, size_t dst_sz)
+{
+    size_t j = 0;
+    if (!dst || dst_sz == 0) return;
+    if (!src) {
+        dst[0] = '\0';
+        return;
+    }
+    for (size_t i = 0; src[i] != '\0' && j + 2 < dst_sz; i++) {
+        unsigned char c = (unsigned char)src[i];
+        if (c == '"' || c == '\\') {
+            if (j + 3 >= dst_sz) break;
+            dst[j++] = '\\';
+            dst[j++] = (char)c;
+        } else if (c >= 0x20) {
+            dst[j++] = (char)c;
+        }
+    }
+    dst[j] = '\0';
+}
 
 static void save_freedom_cfg_locked(void)
 {
@@ -128,29 +151,43 @@ void freedom_ext_init(void)
             snprintf(s_state.led_mode, sizeof(s_state.led_mode), "%s", json_string_value(v));
         if ((v = json_object_get(root, "led_color")) && json_is_string(v))
             snprintf(s_state.led_color, sizeof(s_state.led_color), "%s", json_string_value(v));
-        if ((v = json_object_get(root, "led_brightness")) && json_is_integer(v))
-            s_state.led_brightness = (int)json_integer_value(v);
+        if ((v = json_object_get(root, "led_brightness")) && json_is_integer(v)) {
+            int lb = (int)json_integer_value(v);
+            if (lb >= 0 && lb <= 100) s_state.led_brightness = lb;
+        }
 
         if ((v = json_object_get(root, "disp_enabled")))
             s_state.disp_enabled = json_is_true(v);
-        if ((v = json_object_get(root, "disp_screen")) && json_is_integer(v))
-            s_state.disp_screen = (int)json_integer_value(v);
-        if ((v = json_object_get(root, "disp_brightness")) && json_is_integer(v))
-            s_state.disp_brightness = (int)json_integer_value(v);
+        if ((v = json_object_get(root, "disp_screen")) && json_is_integer(v)) {
+            int sc = (int)json_integer_value(v);
+            if (sc >= 0 && sc <= 3) s_state.disp_screen = sc;
+        }
+        if ((v = json_object_get(root, "disp_brightness")) && json_is_integer(v)) {
+            int db = (int)json_integer_value(v);
+            if (db >= 0 && db <= 100) s_state.disp_brightness = db;
+        }
         if ((v = json_object_get(root, "disp_auto_rotate")))
             s_state.disp_auto_rotate = json_is_true(v);
-        if ((v = json_object_get(root, "disp_rotate_sec")) && json_is_integer(v))
-            s_state.disp_rotate_sec = (int)json_integer_value(v);
+        if ((v = json_object_get(root, "disp_rotate_sec")) && json_is_integer(v)) {
+            int rs = (int)json_integer_value(v);
+            if (rs >= 5 && rs <= 300) s_state.disp_rotate_sec = rs;
+        }
     } else {
         save_freedom_cfg_locked();
     }
     if (root) json_decref(root);
 
     apply_cgminer_pool_strategy_locked();
+    bool dp_en = s_state.dual_pool_enabled;
+    char dp_mode[16];
+    snprintf(dp_mode, sizeof(dp_mode), "%s", s_state.dual_pool_mode);
+    int dp_ratio = s_state.dual_pool_ratio_pct;
+    char prof[16];
+    snprintf(prof, sizeof(prof), "%s", s_state.profile_name);
     pthread_mutex_unlock(&s_freedom_lock);
+
     applog(LOG_NOTICE, "Freedom OS extensions initialized (DualPool=%s/%s %d%%, Profile=%s)",
-           s_state.dual_pool_enabled ? "on" : "off", s_state.dual_pool_mode,
-           s_state.dual_pool_ratio_pct, s_state.profile_name);
+           dp_en ? "on" : "off", dp_mode, dp_ratio, prof);
 }
 
 static bool pool_is_live(struct pool *p)
@@ -166,7 +203,7 @@ bool freedom_should_rotate_split_work(void)
     bool rotate = false;
     pthread_mutex_lock(&s_freedom_lock);
     if (s_state.dual_pool_enabled && strcmp(s_state.dual_pool_mode, "split") == 0 &&
-        total_pools >= 2 && pool_is_live(pools[0]) && pool_is_live(pools[1])) {
+        total_pools >= 2 && pools && pool_is_live(pools[0]) && pool_is_live(pools[1])) {
         time_t now = time(NULL);
         /* Rotate pool slice every 12 seconds using ratio-weighted slot */
         if (now - s_last_split_switch_ts >= 12) {
@@ -183,12 +220,12 @@ struct pool *freedom_select_pool_for_work(void)
     struct pool *selected = current_pool();
 
     pthread_mutex_lock(&s_freedom_lock);
-    if (s_state.dual_pool_enabled && strcmp(s_state.dual_pool_mode, "split") == 0 && total_pools >= 2) {
+    if (s_state.dual_pool_enabled && strcmp(s_state.dual_pool_mode, "split") == 0 && total_pools >= 2 && pools) {
         bool p0_ok = pool_is_live(pools[0]);
         bool p1_ok = pool_is_live(pools[1]);
 
         if (p0_ok && p1_ok) {
-            /* Deterministic proportional split across a 10-slot cadence (or 20-slot for 5% granularity) */
+            /* Deterministic proportional split across a 20-slot cadence (5% granularity) */
             uint32_t slot = s_split_slot_counter % 20;
             s_split_slot_counter++;
             int p0_slots = (s_state.dual_pool_ratio_pct * 20 + 50) / 100;
@@ -207,26 +244,75 @@ struct pool *freedom_select_pool_for_work(void)
     } else {
         s_split_active_pool = selected ? selected->pool_no : 0;
     }
+    s_state.split_active_pool = s_split_active_pool;
     pthread_mutex_unlock(&s_freedom_lock);
 
     return selected;
 }
 
-static void send_led_ipc(bool enabled, uint8_t effect, uint8_t bright, uint32_t temper, uint32_t rgb)
+/*
+ * mm_miner note (verified via disassembly of mmu_ledmode_dark & mmu_set_periph_ledday):
+ * Sending LED_MODE_DARK disables BOTH WS2812 LEDs and ST7789 LCD in mm_miner!
+ * To turn OFF only the LED while leaving the LCD active, stay in LED_MODE_DAY
+ * and send AVA_P_SET_PERIPH_LEDDAY with effect = LED_DARK (0).
+ */
+static void send_led_ipc(bool enabled, bool disp_enabled, uint8_t effect, uint8_t bright, uint32_t temper, uint32_t rgb)
 {
-    uint8_t ledmode = enabled ? LED_MODE_DAY : LED_MODE_DARK;
+    struct cgpu_info *cgpu = get_devices(0);
+    struct avalon_info *info = cgpu ? (struct avalon_info *)cgpu->device_data : NULL;
+
+    uint8_t ledmode = (!enabled && !disp_enabled) ? LED_MODE_DARK : LED_MODE_DAY;
     uint16_t type_mode = (AVA_P_SET_PERIPH << 8) | AVA_P_SET_PERIPH_LEDMODE;
     service_msg_data_send(type_mode, &ledmode, sizeof(ledmode));
+    if (info)
+        info->ledmode = ledmode;
 
-    if (enabled) {
+    if (ledmode == LED_MODE_DAY) {
         ledinfo led;
         memset(&led, 0, sizeof(led));
-        led.effect = effect;
-        led.bright = bright;
+        led.effect = enabled ? effect : LED_DARK;
+        led.bright = enabled ? bright : 0;
         led.temper = temper;
-        led.rgb    = rgb;
+        led.rgb    = enabled ? rgb : 0;
         uint16_t type_day = (AVA_P_SET_PERIPH << 8) | AVA_P_SET_PERIPH_LEDDAY;
         service_msg_data_send(type_day, (uint8_t *)&led, sizeof(led));
+    }
+}
+
+/*
+ * mm_miner note (verified via disassembly of mmu_set_periph):
+ * key 0 = lcd_show_onoff(val) -> 0=off, 1=on (NOTE: sets backlight=100 when turning on!)
+ * key 1 = lcd_bl_set_duty_cycle(val) -> brightness 0..100 (MUST be sent AFTER key 0!)
+ * key 2 = lcd_show_update(0, val) -> valid screen IDs in mm_miner are strictly 1..3!
+ */
+static uint16_t ui_screen_to_mm(int screen_id)
+{
+    int mapped = 1 + (screen_id % 3);
+    if (mapped < 1) mapped = 1;
+    if (mapped > 3) mapped = 3;
+    return (uint16_t)mapped;
+}
+
+static void send_display_ipc(bool enabled, int screen_id, int brightness)
+{
+    uint16_t type = (AVA_P_SET_PERIPH << 8) | AVA_P_SET_PERIPH_LCD;
+    uint16_t data[2] = {0, 0};
+
+    /* Key 0: On/Off */
+    data[0] = 0;
+    data[1] = enabled ? 1 : 0;
+    service_msg_data_send(type, (uint8_t *)data, sizeof(data));
+
+    if (enabled) {
+        /* Key 2: Screen ID (1..3 in mm_miner) */
+        data[0] = 2;
+        data[1] = ui_screen_to_mm(screen_id);
+        service_msg_data_send(type, (uint8_t *)data, sizeof(data));
+
+        /* Key 1: Backlight Duty Cycle (sent AFTER Key 0 so Key 0's 100% reset is overridden) */
+        data[0] = 1;
+        data[1] = (uint16_t)brightness;
+        service_msg_data_send(type, (uint8_t *)data, sizeof(data));
     }
 }
 
@@ -239,6 +325,23 @@ static uint32_t parse_hex_rgb(const char *hex)
         return ((r & 0xFF) << 16) | ((g & 0xFF) << 8) | (b & 0xFF);
     }
     return 0xF7931A;
+}
+
+static uint8_t led_mode_to_effect(const char *mode_str, bool enabled, uint32_t *rgb_inout)
+{
+    if (!enabled || strcmp(mode_str, "off") == 0)
+        return LED_DARK;
+    if (strcmp(mode_str, "static") == 0)
+        return LED_LIGHTCONTINUE;
+    if (strcmp(mode_str, "blink") == 0)
+        return LED_BLINK;
+    if (strcmp(mode_str, "rainbow") == 0)
+        return LED_COLORCYCLE;
+    if (strcmp(mode_str, "status_sync") == 0) {
+        *rgb_inout = 0x10B981;
+        return LED_LIGHTCONTINUE;
+    }
+    return LED_BREATH;
 }
 
 int freedom_set_led(bool enabled, const char *mode, const char *hex_rgb, int brightness)
@@ -256,39 +359,26 @@ int freedom_set_led(bool enabled, const char *mode, const char *hex_rgb, int bri
     s_state.led_brightness = brightness;
 
     uint32_t rgb = parse_hex_rgb(s_state.led_color);
-    uint8_t effect = LED_BREATH;
-    bool eff_enabled = s_state.led_enabled;
+    bool eff_enabled = s_state.led_enabled && (strcmp(s_state.led_mode, "off") != 0);
+    uint8_t effect = led_mode_to_effect(s_state.led_mode, eff_enabled, &rgb);
+    bool disp_en = s_state.disp_enabled;
 
-    if (!eff_enabled || strcmp(s_state.led_mode, "off") == 0) {
-        eff_enabled = false;
-        effect = LED_DARK;
-    } else if (strcmp(s_state.led_mode, "static") == 0) {
-        effect = LED_LIGHTCONTINUE;
-    } else if (strcmp(s_state.led_mode, "blink") == 0) {
-        effect = LED_BLINK;
-    } else if (strcmp(s_state.led_mode, "breathe") == 0) {
-        effect = LED_BREATH;
-    } else if (strcmp(s_state.led_mode, "rainbow") == 0) {
-        effect = LED_COLORCYCLE;
-    } else if (strcmp(s_state.led_mode, "status_sync") == 0) {
-        effect = LED_LIGHTCONTINUE;
-        rgb = 0x10B981; /* Initial emerald until next telemetry tick */
-    }
+    char mode_copy[16], col_copy[8];
+    snprintf(mode_copy, sizeof(mode_copy), "%s", s_state.led_mode);
+    snprintf(col_copy, sizeof(col_copy), "%s", s_state.led_color);
+    int br_copy = s_state.led_brightness;
 
-    send_led_ipc(eff_enabled, effect, (uint8_t)s_state.led_brightness, 50, rgb);
+    send_led_ipc(eff_enabled, disp_en, effect, (uint8_t)br_copy, 50, rgb);
     save_freedom_cfg_locked();
     pthread_mutex_unlock(&s_freedom_lock);
 
     applog(LOG_OP, "Freedom LED set: enabled=%d mode=%s color=#%s bright=%d%%",
-           eff_enabled, s_state.led_mode, s_state.led_color, s_state.led_brightness);
+           eff_enabled, mode_copy, col_copy, br_copy);
     return 0;
 }
 
 int freedom_set_display(bool enabled, int screen_id, int brightness, bool auto_rotate, int rotate_sec)
 {
-    uint16_t type = (AVA_P_SET_PERIPH << 8) | AVA_P_SET_PERIPH_LCD;
-    uint16_t data[2] = {0, 0};
-
     pthread_mutex_lock(&s_freedom_lock);
     s_state.disp_enabled = enabled;
     if (screen_id >= 0 && screen_id <= 3)
@@ -300,28 +390,16 @@ int freedom_set_display(bool enabled, int screen_id, int brightness, bool auto_r
     if (rotate_sec >= 5 && rotate_sec <= 300)
         s_state.disp_rotate_sec = rotate_sec;
 
-    /* Key 0: On/Off */
-    data[0] = 0;
-    data[1] = enabled ? 1 : 0;
-    service_msg_data_send(type, (uint8_t *)data, sizeof(data));
+    int scr_copy = s_state.disp_screen;
+    int br_copy = s_state.disp_brightness;
+    bool rot_copy = s_state.disp_auto_rotate;
 
-    if (enabled) {
-        /* Key 1: Screen ID */
-        data[0] = 1;
-        data[1] = (uint16_t)s_state.disp_screen;
-        service_msg_data_send(type, (uint8_t *)data, sizeof(data));
-
-        /* Key 2: Backlight Brightness */
-        data[0] = 2;
-        data[1] = (uint16_t)s_state.disp_brightness;
-        service_msg_data_send(type, (uint8_t *)data, sizeof(data));
-    }
-
+    send_display_ipc(enabled, scr_copy, br_copy);
     save_freedom_cfg_locked();
     pthread_mutex_unlock(&s_freedom_lock);
 
-    applog(LOG_OP, "Freedom LCD set: on=%d screen=%d bright=%d%% autorotate=%d",
-           s_state.disp_enabled, s_state.disp_screen, s_state.disp_brightness, s_state.disp_auto_rotate);
+    applog(LOG_OP, "Freedom LCD set: on=%d screen=%d(mm=%u) bright=%d%% autorotate=%d",
+           enabled, scr_copy, ui_screen_to_mm(scr_copy), br_copy, rot_copy);
     return 0;
 }
 
@@ -352,14 +430,16 @@ int freedom_set_profile(const char *profile_name)
     s_state.autotune_enabled = autotune;
     s_state.autotune_throttled = false;
     snprintf(s_state.autotune_reason, sizeof(s_state.autotune_reason), autotune ? "monitoring" : "manual");
+    char prof_copy[16];
+    snprintf(prof_copy, sizeof(prof_copy), "%s", s_state.profile_name);
     save_freedom_cfg_locked();
     pthread_mutex_unlock(&s_freedom_lock);
 
-    if (info && info->cali_info[0].aging_finished) {
+    if (info && info->enable[0] && info->cali_info[0].aging_finished) {
         if (mode <= info->maxmode[0] && mode != info->workmode[0]) {
             uint16_t type = (AVA_P_SET_SYS << 8) | AVA_P_SET_SYS_MODE;
             service_msg_data_send(type, &mode, sizeof(uint8_t));
-            applog(LOG_OP, "Freedom Profile -> mode %d (%s)", mode, s_state.profile_name);
+            applog(LOG_OP, "Freedom Profile -> mode %d (%s)", mode, prof_copy);
         }
     }
     return 0;
@@ -377,12 +457,16 @@ int freedom_set_dualpool(bool enabled, const char *mode, int ratio_pct)
 
     apply_cgminer_pool_strategy_locked();
     save_freedom_cfg_locked();
+    bool en_copy = s_state.dual_pool_enabled;
+    char mode_copy[16];
+    snprintf(mode_copy, sizeof(mode_copy), "%s", s_state.dual_pool_mode);
+    int ratio_copy = s_state.dual_pool_ratio_pct;
     pthread_mutex_unlock(&s_freedom_lock);
 
     /* Ensure immediate work refresh on pool strategy switch */
     opt_work_update = true;
     applog(LOG_OP, "Freedom DualPool set: enabled=%d mode=%s ratio=%d%%",
-           s_state.dual_pool_enabled, s_state.dual_pool_mode, s_state.dual_pool_ratio_pct);
+           en_copy, mode_copy, ratio_copy);
     return 0;
 }
 
@@ -390,9 +474,21 @@ void freedom_ext_tick(struct cgpu_info *avalon)
 {
     if (!avalon || !avalon->device_data) return;
     struct avalon_info *info = (struct avalon_info *)avalon->device_data;
+    if (!info->enable[0]) return; /* Wait until mm_miner IPC handshake finishes */
+
     time_t now = time(NULL);
 
     pthread_mutex_lock(&s_freedom_lock);
+
+    /* 0. One-time hardware sync after boot once IPC & mm_miner are ready */
+    if (!s_hw_synced) {
+        s_hw_synced = true;
+        uint32_t rgb = parse_hex_rgb(s_state.led_color);
+        bool led_eff_en = s_state.led_enabled && (strcmp(s_state.led_mode, "off") != 0);
+        uint8_t effect = led_mode_to_effect(s_state.led_mode, led_eff_en, &rgb);
+        send_led_ipc(led_eff_en, s_state.disp_enabled, effect, (uint8_t)s_state.led_brightness, 50, rgb);
+        send_display_ipc(s_state.disp_enabled, s_state.disp_screen, s_state.disp_brightness);
+    }
 
     /* 1. Auto-Rotate ST7789 LCD Screens if enabled */
     if (s_state.disp_enabled && s_state.disp_auto_rotate) {
@@ -400,7 +496,7 @@ void freedom_ext_tick(struct cgpu_info *avalon)
             s_last_disp_rot_ts = now;
             s_state.disp_screen = (s_state.disp_screen + 1) % 4;
             uint16_t type = (AVA_P_SET_PERIPH << 8) | AVA_P_SET_PERIPH_LCD;
-            uint16_t data[2] = { 1, (uint16_t)s_state.disp_screen };
+            uint16_t data[2] = { 2, ui_screen_to_mm(s_state.disp_screen) };
             service_msg_data_send(type, (uint8_t *)data, sizeof(data));
         }
     }
@@ -424,7 +520,7 @@ void freedom_ext_tick(struct cgpu_info *avalon)
                 rgb = 0xF59E0B; /* Amber: warm */
                 eff = LED_BREATH;
             }
-            send_led_ipc(true, eff, (uint8_t)s_state.led_brightness, 50, rgb);
+            send_led_ipc(true, s_state.disp_enabled, eff, (uint8_t)s_state.led_brightness, 50, rgb);
         }
     }
 
@@ -453,7 +549,6 @@ void freedom_ext_tick(struct cgpu_info *avalon)
                 service_msg_data_send(type, &next_mode, sizeof(uint8_t));
             }
         } else if (s_state.autotune_enabled) {
-            /* Calculate hardware error ratio */
             double total_shares = (double)(total_accepted + total_rejected);
             double hw_err_pct = (total_shares > 10.0) ? ((double)hw_errors * 100.0 / total_shares) : 0.0;
 
@@ -491,6 +586,7 @@ void freedom_get_state(freedom_state_t *out)
     if (!out) return;
     pthread_mutex_lock(&s_freedom_lock);
     *out = s_state;
+    out->split_active_pool = s_split_active_pool;
     pthread_mutex_unlock(&s_freedom_lock);
 }
 
@@ -540,6 +636,12 @@ size_t freedom_build_status_json(char *buf, size_t max_len)
     struct pool *p0 = (total_pools > 0 && pools) ? pools[0] : NULL;
     struct pool *p1 = (total_pools > 1 && pools) ? pools[1] : NULL;
 
+    char p0_url[256], p0_usr[160], p1_url[256], p1_usr[160];
+    json_escape_str((p0 && p0->rpc_url) ? p0->rpc_url : "", p0_url, sizeof(p0_url));
+    json_escape_str((p0 && p0->rpc_user) ? p0->rpc_user : "", p0_usr, sizeof(p0_usr));
+    json_escape_str((p1 && p1->rpc_url) ? p1->rpc_url : "", p1_url, sizeof(p1_url));
+    json_escape_str((p1 && p1->rpc_user) ? p1->rpc_user : "", p1_usr, sizeof(p1_usr));
+
     return (size_t)snprintf(buf, max_len,
         "{\n"
         "  \"device\": \"Canaan Avalon Nano 3S\",\n"
@@ -585,14 +687,12 @@ size_t freedom_build_status_json(char *buf, size_t max_len)
         st.dual_pool_enabled ? "true" : "false",
         st.dual_pool_mode,
         st.dual_pool_ratio_pct,
-        s_split_active_pool,
-        (p0 && p0->rpc_url) ? p0->rpc_url : "",
-        (p0 && p0->rpc_user) ? p0->rpc_user : "",
+        st.split_active_pool,
+        p0_url, p0_usr,
         p0 ? p0->accepted : 0,
         p0 ? p0->rejected : 0,
         (p0 && p0->stratum_active) ? "mining" : "offline",
-        (p1 && p1->rpc_url) ? p1->rpc_url : "",
-        (p1 && p1->rpc_user) ? p1->rpc_user : "",
+        p1_url, p1_usr,
         p1 ? p1->accepted : 0,
         p1 ? p1->rejected : 0,
         (p1 && p1->stratum_active) ? "mining" : (strcmp(st.dual_pool_mode, "failover") == 0 ? "standby" : "offline"),

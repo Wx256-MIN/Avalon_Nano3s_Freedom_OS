@@ -24,10 +24,11 @@ typedef struct {
     int  led_brightness;         /* 0..100 */
 
     bool disp_enabled;
-    int  disp_screen;            /* 0..3 */
+    int  disp_screen;            /* 0..3 UI index -> 1..3 mm_miner */
     int  disp_brightness;        /* 0..100 */
     bool disp_auto_rotate;
     int  disp_rotate_sec;
+    int  split_active_pool;      /* 0 or 1 snapshot */
 } freedom_state_t;
 
 void freedom_ext_init(void);

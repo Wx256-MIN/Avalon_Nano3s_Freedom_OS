@@ -5,22 +5,25 @@ export PATH="$HOME/xuantie900/Xuantie-900-gcc-linux-5.10.4-glibc-x86_64-V2.6.0/b
 
 SRC_DIR="/mnt/c/Users/NIVYAPRINT/Downloads/Avalon_Nano3s_official"
 OUT="$SRC_DIR/output"
+WORK="/tmp/freedom_official_pkg"
 MK_KDIMG="/mnt/c/Users/NIVYAPRINT/Downloads/Nano3S-Freedom-OS-v0.3/Nano3S-Freedom-OS-v0.3/tools/mk_kdimg.py"
 
-echo "[*] Extracting clean official app & sysimages..."
-rm -rf "$OUT/app" "$OUT/sysimages" "$OUT/app.ubifs" "$OUT/app.ubi" "$OUT/kdimg_staging"
-tar -xzf "$SRC_DIR/resource/app_25012001_85ce93f.tar.gz" -C "$OUT"
+echo "[*] Extracting clean official app & sysimages (Linux ext4 staging for rootfs perms)..."
+rm -rf "$WORK" "$OUT/app.ubifs" "$OUT/app.ubi" "$OUT/kdimg_staging"
+mkdir -p "$WORK" "$OUT/kdimg_staging"
+tar -xzf "$SRC_DIR/resource/app_25012001_85ce93f.tar.gz" -C "$WORK"
 tar -xzf "$SRC_DIR/resource/sysimages_2025012001_21e0e59.tar.gz" -C "$OUT"
 tar -xzf "$SRC_DIR/resource/tools_2025012201.tar.gz" -C "$OUT"
 
 echo "[*] Installing Freedom OS compiled cg_miner & WebUI into official app tree..."
-cp "$SRC_DIR/cg_miner/build/cg_miner" "$OUT/app/release/linux/app/cg_miner"
-riscv64-unknown-linux-gnu-strip "$OUT/app/release/linux/app/cg_miner"
-chmod +x "$OUT/app/release/linux/app/cg_miner"
-cp "$SRC_DIR/cg_miner/web/html/dashboard.html" "$OUT/app/release/linux/resource/www/html/dashboard.html"
+cp "$SRC_DIR/cg_miner/build/cg_miner" "$WORK/app/release/linux/app/cg_miner"
+riscv64-unknown-linux-gnu-strip "$WORK/app/release/linux/app/cg_miner"
+chmod 0755 "$WORK/app/release/linux/app/cg_miner"
+cp "$SRC_DIR/cg_miner/web/html/dashboard.html" "$WORK/app/release/linux/resource/www/html/dashboard.html"
+chmod 0644 "$WORK/app/release/linux/resource/www/html/dashboard.html"
 
-echo "[*] Building app.ubifs with official NAND geometry (-x zlib -U, min_io=2048, leb=126976)..."
-mkfs.ubifs -r "$OUT/app" -m 2048 -e 126976 -c 83 -x zlib -U -o "$OUT/app.ubifs"
+echo "[*] Building app.ubifs with official NAND geometry (-x zlib -U -F, min_io=2048, leb=126976)..."
+mkfs.ubifs -r "$WORK/app" -m 2048 -e 126976 -c 83 -x zlib -U -F -o "$OUT/app.ubifs"
 
 cat > "$OUT/ubinize_app.cfg" << 'EOF'
 [ubi_app_part]
@@ -37,7 +40,6 @@ cd "$OUT"
 ubinize -o "$OUT/app.ubi" -m 2048 -p 128KiB -s 2048 "$OUT/ubinize_app.cfg"
 
 echo "[*] Generating official KDIMG manifest matching genimage-spinand.cfg..."
-mkdir -p "$OUT/kdimg_staging"
 cp "$OUT/sysimages/fn_u-boot-spl.bin" "$OUT/kdimg_staging/uboot_spl.bin"
 cp "$OUT/sysimages/fn_ug_u-boot.bin"  "$OUT/kdimg_staging/uboot.bin"
 cp "$OUT/sysimages/spinand.env"       "$OUT/kdimg_staging/uboot_env.bin"
@@ -70,8 +72,5 @@ TARGET_KDIMG="/mnt/c/Users/NIVYAPRINT/Downloads/Avalon_Nano3s_Freedom_Official_v
 python3 "$MK_KDIMG" pack "$OUT/kdimg_staging/kdimg_manifest.json" -o "$TARGET_KDIMG"
 python3 "$MK_KDIMG" verify "$TARGET_KDIMG"
 
-echo "[*] Building official .aup USB upgrade payload via gen_upgrade..."
-cd "$OUT"
-rm -f usb_up.aup aupverinfo.txt
-"$OUT/tools/gen_upgrade" -f "$OUT/tools/gen_image_cfg/packagefile_USB.cfg" -t Nano3s -v 30 -m freedom || true
-ls -lh "$TARGET_KDIMG" "$OUT"/usb_up.aup 2>/dev/null || true
+rm -rf "$WORK"
+ls -lh "$TARGET_KDIMG"

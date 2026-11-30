@@ -96,6 +96,11 @@ void service_msg_data_send(uint16_t type,uint8_t *p_data,uint16_t data_len)
 	uint16_t item_num, send_len;
 	Msg msg;
 	struct mm_header *hdr = &msg.pkg.hdr;
+	if (g_msgId < 0)
+	{
+		applog(LOG_WARNING, "service_msg_data_send(0x%04x) skipped: IPC not initialized", type);
+		return;
+	}
 	pthread_mutex_lock(&mutex_msg);
     item_num = (data_len / MSG_PKG_DATA_LEN) + ((data_len % MSG_PKG_DATA_LEN) ? 1:0);
 	msg.mtype = AVALON_MM_MTYPE;

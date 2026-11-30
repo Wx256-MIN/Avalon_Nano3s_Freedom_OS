@@ -31,6 +31,7 @@
 #include "cgi.h"
 #include "logging.h"
 #include <sha2.h>
+#include "freedom_ext.h"
 
 #define HTTP_FAILED					0
 #define HTTP_OK						1
@@ -246,6 +247,14 @@ void http_post_file_handler(struct mg_connection *c, struct mg_http_message *hm)
 	mg_http_reply(c, 404, "", "%s", "Not found\n");
 }
 
+static int freedom_get_param(struct mg_http_message *hm, const char *name, char *out, size_t out_sz)
+{
+	int len = mg_http_get_var(&hm->query, name, out, out_sz);
+	if (len >= 0) return len;
+	len = mg_http_get_var(&hm->body, name, out, out_sz);
+	return len;
+}
+
 static void http_listen_cb(struct mg_connection *c, int ev, void *ev_data, void *fn_data) 
 {
 #define MAX_URI_LEN 64
@@ -256,6 +265,106 @@ static void http_listen_cb(struct mg_connection *c, int ev, void *ev_data, void 
 		if(hm->uri.len > MAX_URI_LEN)
 		{
 			mg_http_reply(c, 404, "", "%s", "Not found\n");
+			return;
+		}
+
+		/* Freedom OS REST API & Prometheus Endpoints */
+		if (mg_http_match_uri(hm, "/api/status") || mg_http_match_uri(hm, "/api/telemetry")) {
+			memset(pHTTP_TX, 0, sizeof(pHTTP_TX));
+			freedom_build_status_json((char *)pHTTP_TX, sizeof(pHTTP_TX) - 1);
+			mg_http_reply(c, 200, "Content-Type: application/json\r\nAccess-Control-Allow-Origin: *\r\n", "%s", pHTTP_TX);
+			return;
+		}
+		if (mg_http_match_uri(hm, "/metrics")) {
+			memset(pHTTP_TX, 0, sizeof(pHTTP_TX));
+			freedom_build_metrics_prom((char *)pHTTP_TX, sizeof(pHTTP_TX) - 1);
+			mg_http_reply(c, 200, "Content-Type: text/plain; version=0.0.4\r\nAccess-Control-Allow-Origin: *\r\n", "%s", pHTTP_TX);
+			return;
+		}
+		if (mg_http_match_uri(hm, "/api/profile")) {
+			char name[32] = {0};
+			if (freedom_get_param(hm, "name", name, sizeof(name)) > 0 && freedom_set_profile(name) == 0) {
+				mg_http_reply(c, 200, "Content-Type: application/json\r\nAccess-Control-Allow-Origin: *\r\n",
+					"{\"status\":\"ok\",\"profile\":\"%s\"}\n", name);
+			} else {
+				mg_http_reply(c, 400, "Content-Type: application/json\r\nAccess-Control-Allow-Origin: *\r\n",
+					"{\"error\":\"invalid profile\"}\n");
+			}
+			return;
+		}
+		if (mg_http_match_uri(hm, "/api/dualpool")) {
+			char en_s[16] = {0}, mode_s[16] = {0}, ratio_s[16] = {0};
+			freedom_state_t st;
+			freedom_get_state(&st);
+			bool en = st.dual_pool_enabled;
+			int ratio = st.dual_pool_ratio_pct;
+			const char *mode = st.dual_pool_mode;
+			if (freedom_get_param(hm, "enabled", en_s, sizeof(en_s)) > 0)
+				en = (strcmp(en_s, "true") == 0 || atoi(en_s) == 1);
+			if (freedom_get_param(hm, "mode", mode_s, sizeof(mode_s)) > 0)
+				mode = mode_s;
+			if (freedom_get_param(hm, "ratio", ratio_s, sizeof(ratio_s)) > 0)
+				ratio = atoi(ratio_s);
+			freedom_set_dualpool(en, mode, ratio);
+			freedom_get_state(&st);
+			mg_http_reply(c, 200, "Content-Type: application/json\r\nAccess-Control-Allow-Origin: *\r\n",
+				"{\"status\":\"ok\",\"enabled\":%s,\"mode\":\"%s\",\"ratio_pct\":%d}\n",
+				st.dual_pool_enabled ? "true" : "false", st.dual_pool_mode, st.dual_pool_ratio_pct);
+			return;
+		}
+		if (mg_http_match_uri(hm, "/api/led")) {
+			char en_s[16] = {0}, mode_s[16] = {0}, col_s[16] = {0}, br_s[16] = {0};
+			freedom_state_t st;
+			freedom_get_state(&st);
+			bool en = st.led_enabled;
+			const char *mode = st.led_mode;
+			const char *col = st.led_color;
+			int br = st.led_brightness;
+			if (freedom_get_param(hm, "enabled", en_s, sizeof(en_s)) > 0)
+				en = (strcmp(en_s, "true") == 0 || atoi(en_s) == 1);
+			if (freedom_get_param(hm, "mode", mode_s, sizeof(mode_s)) > 0)
+				mode = mode_s;
+			if (freedom_get_param(hm, "color", col_s, sizeof(col_s)) > 0)
+				col = col_s;
+			if (freedom_get_param(hm, "brightness", br_s, sizeof(br_s)) > 0)
+				br = atoi(br_s);
+			freedom_set_led(en, mode, col, br);
+			freedom_get_state(&st);
+			mg_http_reply(c, 200, "Content-Type: application/json\r\nAccess-Control-Allow-Origin: *\r\n",
+				"{\"status\":\"ok\",\"enabled\":%s,\"mode\":\"%s\",\"color\":\"%s\",\"brightness\":%d}\n",
+				st.led_enabled ? "true" : "false", st.led_mode, st.led_color, st.led_brightness);
+			return;
+		}
+		if (mg_http_match_uri(hm, "/api/display")) {
+			char en_s[16] = {0}, scr_s[24] = {0}, br_s[16] = {0}, rot_s[16] = {0}, int_s[16] = {0};
+			freedom_state_t st;
+			freedom_get_state(&st);
+			bool en = st.disp_enabled;
+			int scr = st.disp_screen;
+			int br = st.disp_brightness;
+			bool rot = st.disp_auto_rotate;
+			int rsec = st.disp_rotate_sec;
+			if (freedom_get_param(hm, "enabled", en_s, sizeof(en_s)) > 0)
+				en = (strcmp(en_s, "true") == 0 || atoi(en_s) == 1);
+			if (freedom_get_param(hm, "screen", scr_s, sizeof(scr_s)) > 0) {
+				if (strcmp(scr_s, "telemetry") == 0) scr = 0;
+				else if (strcmp(scr_s, "clock") == 0) scr = 1;
+				else if (strcmp(scr_s, "dual_pool") == 0) scr = 2;
+				else if (strcmp(scr_s, "qr_pair") == 0) scr = 3;
+				else scr = atoi(scr_s);
+			}
+			if (freedom_get_param(hm, "brightness", br_s, sizeof(br_s)) > 0)
+				br = atoi(br_s);
+			if (freedom_get_param(hm, "auto_rotate", rot_s, sizeof(rot_s)) > 0)
+				rot = (strcmp(rot_s, "true") == 0 || atoi(rot_s) == 1);
+			if (freedom_get_param(hm, "interval", int_s, sizeof(int_s)) > 0)
+				rsec = atoi(int_s);
+			freedom_set_display(en, scr, br, rot, rsec);
+			freedom_get_state(&st);
+			mg_http_reply(c, 200, "Content-Type: application/json\r\nAccess-Control-Allow-Origin: *\r\n",
+				"{\"status\":\"ok\",\"enabled\":%s,\"screen\":%d,\"brightness\":%d,\"auto_rotate\":%s}\n",
+				st.disp_enabled ? "true" : "false", st.disp_screen, st.disp_brightness,
+				st.disp_auto_rotate ? "true" : "false");
 			return;
 		}
 

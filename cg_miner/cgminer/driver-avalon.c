@@ -31,6 +31,7 @@
 #include "sha2.h"
 #include "mm_miner.h"
 #include "logging.h"
+#include "freedom_ext.h"
 
 #define ERR_STEP_NULL						0
 #define ERR_STEP_NONCE2						1
@@ -787,6 +788,7 @@ static bool avalon_prepare(struct thr_info *thr)
 	cglock_init(&info->pool0.data_lock);
 	cglock_init(&info->pool1.data_lock);
 	cglock_init(&info->pool2.data_lock);
+	freedom_ext_init();
 
 	return true;
 }
@@ -1060,9 +1062,11 @@ static void avalon_sswork_update(struct cgpu_info *avalon)
 	int coinbase_len_posthash, coinbase_len_prehash;
 
 	cgtime(&info->last_stratum);
-	/* Step 1: MM protocol check */
-	pool = current_pool();
-	if (!pool->has_stratum) 
+	/* Step 1: MM protocol check (Dual Pool Split/Failover aware) */
+	pool = freedom_select_pool_for_work();
+	if (!pool)
+		pool = current_pool();
+	if (!pool || !pool->has_stratum) 
 	{
 		applog(LOG_ERR, "%s-%d: MM has to use stratum pools", avalon->drv->name, avalon->device_id);
 		return;
@@ -1148,6 +1152,12 @@ static int64_t avalon_scanhash(struct thr_info *thr)
 	cg_runlock(&info->update_lock);
 	if(!ret)
 		cgtime(&info->last_detect);
+
+	/* Freedom OS periodic auto-tuner, status-sync LED, LCD rotation & dual-pool slice */
+	freedom_ext_tick(avalon);
+	if (freedom_should_rotate_split_work()) {
+		avalon_sswork_update(avalon);
+	}
 	/* Step 6: Calculate hashes. Use the diff1 value which is scaled by
 	 * device diff and is usually lower than pool diff which will give a
 	 * more stable result, but remove diff rejected shares to more closely

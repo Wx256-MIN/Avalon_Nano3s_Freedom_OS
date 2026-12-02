@@ -358,7 +358,7 @@ function applyLed(){
   const br=document.getElementById('led-br').value;
   const hex=ledColor.replace('#','');
   fetch('/api/led?enabled='+en+'&mode='+ledMode+'&color='+hex+'&brightness='+br,{method:'POST'})
-    .then(r=>r.json()).then(()=>toast('WS2812 LED updated')).catch(()=>toast('Preview: LED '+ledMode));
+    .then(r=>{if(!r.ok)throw 0;return r.json();}).then(()=>toast('WS2812 LED updated')).catch(()=>toast('Failed to update LED'));
 }
 
 function pickDispScreen(s){
@@ -374,7 +374,7 @@ function applyDisplay(){
   const br=document.getElementById('disp-br').value;
   const rot=document.getElementById('disp-rot').checked?1:0;
   fetch('/api/display?enabled='+en+'&screen='+dispScreen+'&brightness='+br+'&auto_rotate='+rot,{method:'POST'})
-    .then(r=>r.json()).then(()=>toast('ST7789 Display updated')).catch(()=>toast('Preview: Screen '+dispScreen));
+    .then(r=>{if(!r.ok)throw 0;return r.json();}).then(()=>toast('ST7789 Display updated')).catch(()=>toast('Failed to update Display'));
 }
 
 function applyProfile(p){
@@ -382,7 +382,7 @@ function applyProfile(p){
     document.getElementById('pcard-'+k).classList.toggle('selected',k===p);
   });
   fetch('/api/profile?name='+p,{method:'POST'})
-    .then(r=>r.json()).then(()=>toast('Profile set: '+p.toUpperCase())).catch(()=>toast('Preview Profile: '+p.toUpperCase()));
+    .then(r=>{if(!r.ok)throw 0;return r.json();}).then(()=>toast('Profile set: '+p.toUpperCase())).catch(()=>toast('Failed to set Profile'));
 }
 
 function setDpMode(m){
@@ -399,7 +399,7 @@ function saveDualPool(){
   const en=document.getElementById('dp-en').checked?1:0;
   const r=document.getElementById('dp-ratio').value;
   fetch('/api/dualpool?enabled='+en+'&mode='+dpMode+'&ratio='+r,{method:'POST'})
-    .then(r=>r.json()).then(()=>toast('Dual-Pool updated')).catch(()=>toast('Preview: DualPool '+dpMode));
+    .then(r=>{if(!r.ok)throw 0;return r.json();}).then(()=>toast('Dual-Pool updated')).catch(()=>toast('Failed to update Dual-Pool'));
 }
 
 function drawHashChart(){
@@ -465,16 +465,17 @@ function renderAsics(list){
   });
 }
 
+let controlsHydrated=false;
 function poll(){
   fetch('/api/status').then(r=>r.json()).then(d=>{
     liveData=d;
-    document.getElementById('nav-sub').innerText=`12x 4nm ASICs \u2022 ${d.power_w}W \u2022 ${d.efficiency_j_th.toFixed(1)} J/TH`;
+    document.getElementById('nav-sub').innerText=`12x 4nm ASICs \u2022 ${d.power_w}W \u2022 ${d.efficiency_j_th.toFixed(1)} J/TH \u2022 ${d.firmware||'v0.4'}`;
     document.getElementById('kpi-hash').innerHTML=`${d.hashrate_ths.toFixed(2)} <span style="font-size:13px;color:var(--muted)">TH/s</span>`;
     document.getElementById('kpi-prof').innerText=`Profile: ${d.profile.toUpperCase()} \u2022 Ping: ${d.ping_ms} ms`;
     document.getElementById('kpi-pwr').innerHTML=`${d.power_w} <span style="font-size:13px;color:var(--muted)">W</span>`;
     document.getElementById('kpi-eff').innerText=`Efficiency: ${d.efficiency_j_th.toFixed(1)} J/TH \u2022 Vout: ${d.voltage_mv} mV`;
     document.getElementById('kpi-temp').innerText=`${d.temperature_c}\u00B0C`;
-    document.getElementById('kpi-fan').innerText=`Fan: ${d.fan_pct}% (${d.fan_rpm} RPM) \u2022 Inlet: ${d.inlet_temp_c}\u00B0C`;
+    document.getElementById('kpi-fan').innerText=`Fan: ${d.fan_pct}% (${d.fan_rpm} RPM) \u2022 Out: ${d.outlet_temp_c}\u00B0C`;
     document.getElementById('kpi-shares').innerText=`${d.shares_accepted} / ${d.shares_rejected}`;
     const h=Math.floor(d.uptime_sec/3600),m=Math.floor((d.uptime_sec%3600)/60);
     document.getElementById('kpi-uptime').innerText=`Uptime: ${h}h ${m}m \u2022 HW Err: ${d.hw_errors}`;
@@ -489,6 +490,29 @@ function poll(){
     document.getElementById('dash-pb-status').innerText=d.dual_pool.secondary.status.toUpperCase();
     document.getElementById('dash-pb-url').innerText=d.dual_pool.secondary.url||'--';
     document.getElementById('dash-pb-shares').innerText=`Accepted: ${d.dual_pool.secondary.shares_accepted} | Rejected: ${d.dual_pool.secondary.shares_rejected}`;
+
+    if(!controlsHydrated){
+      controlsHydrated=true;
+      document.getElementById('dp-en').checked=!!d.dual_pool.enabled;
+      document.getElementById('dp-ratio').value=d.dual_pool.ratio_pct||70;
+      setDpMode(d.dual_pool.mode==='split'?'split':'failover');
+      updateRatioLabel();
+      if(d.led){
+        document.getElementById('led-en').checked=!!d.led.enabled;
+        const hex='#'+(d.led.color||'F7931A').replace('#','');
+        pickLedColor(hex);
+        document.getElementById('led-br').value=d.led.brightness_pct??75;
+        document.getElementById('led-br-lbl').innerText=(d.led.brightness_pct??75)+'%';
+        pickLedMode(d.led.mode||'breathe');
+      }
+      if(d.display){
+        document.getElementById('disp-en').checked=!!d.display.enabled;
+        document.getElementById('disp-br').value=d.display.brightness_pct??85;
+        document.getElementById('disp-br-lbl').innerText=(d.display.brightness_pct??85)+'%';
+        document.getElementById('disp-rot').checked=!!d.display.auto_rotate;
+        pickDispScreen(d.display.screen||0);
+      }
+    }
 
     if(!document.getElementById('inp-p1').value){
       document.getElementById('inp-p1').value=d.dual_pool.primary.url||'';

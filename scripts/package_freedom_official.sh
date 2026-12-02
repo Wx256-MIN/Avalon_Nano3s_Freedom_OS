@@ -68,7 +68,7 @@ cat > "$OUT/kdimg_staging/kdimg_manifest.json" << 'EOF'
 }
 EOF
 
-TARGET_KDIMG="/mnt/c/Users/NIVYAPRINT/Downloads/Avalon_Nano3s_Freedom_Official_v0.3.kdimg"
+TARGET_KDIMG="/mnt/c/Users/NIVYAPRINT/Downloads/Avalon_Nano3s_Freedom_Official_v0.4.kdimg"
 python3 "$MK_KDIMG" pack "$OUT/kdimg_staging/kdimg_manifest.json" -o "$TARGET_KDIMG"
 python3 "$MK_KDIMG" verify "$TARGET_KDIMG"
 

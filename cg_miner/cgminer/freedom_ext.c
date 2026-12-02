@@ -194,21 +194,37 @@ static bool pool_is_live(struct pool *p)
 {
     if (!p || p->removed) return false;
     if (p->enabled != POOL_ENABLED) return false;
-    if (p->idle || !p->stratum_active || !p->swork.job_id) return false;
+    if (!p->has_stratum || p->idle || !p->stratum_active || !p->swork.job_id || p->coinbase_len <= 0)
+        return false;
     return true;
 }
 
-bool freedom_should_rotate_split_work(void)
+static int calc_split_target_locked(uint32_t slot)
+{
+    int p0_slots = (s_state.dual_pool_ratio_pct * 20 + 50) / 100;
+    if (p0_slots < 1) p0_slots = 1;
+    if (p0_slots > 19) p0_slots = 19;
+    return ((int)(slot % 20) < p0_slots) ? 0 : 1;
+}
+
+bool freedom_should_rotate_split_work(int current_pool_no)
 {
     bool rotate = false;
     pthread_mutex_lock(&s_freedom_lock);
     if (s_state.dual_pool_enabled && strcmp(s_state.dual_pool_mode, "split") == 0 &&
         total_pools >= 2 && pools && pool_is_live(pools[0]) && pool_is_live(pools[1])) {
         time_t now = time(NULL);
-        /* Rotate pool slice every 12 seconds using ratio-weighted slot */
+        /* Check slice every 12s; force refresh at least every 36s or whenever active pool switches */
         if (now - s_last_split_switch_ts >= 12) {
-            s_last_split_switch_ts = now;
-            rotate = true;
+            int next_pool = calc_split_target_locked(s_split_slot_counter);
+            if (next_pool != current_pool_no || (now - s_last_split_switch_ts >= 36)) {
+                s_last_split_switch_ts = now;
+                rotate = true;
+            } else {
+                /* Advance slot in place so 70/30 cadence stays exact without redundant IPC push */
+                s_last_split_switch_ts = now;
+                s_split_slot_counter++;
+            }
         }
     }
     pthread_mutex_unlock(&s_freedom_lock);
@@ -225,14 +241,8 @@ struct pool *freedom_select_pool_for_work(void)
         bool p1_ok = pool_is_live(pools[1]);
 
         if (p0_ok && p1_ok) {
-            /* Deterministic proportional split across a 20-slot cadence (5% granularity) */
-            uint32_t slot = s_split_slot_counter % 20;
+            s_split_active_pool = calc_split_target_locked(s_split_slot_counter);
             s_split_slot_counter++;
-            int p0_slots = (s_state.dual_pool_ratio_pct * 20 + 50) / 100;
-            if (p0_slots < 1) p0_slots = 1;
-            if (p0_slots > 19) p0_slots = 19;
-
-            s_split_active_pool = ((int)slot < p0_slots) ? 0 : 1;
             selected = pools[s_split_active_pool];
         } else if (p0_ok) {
             s_split_active_pool = 0;
@@ -529,16 +539,19 @@ void freedom_ext_tick(struct cgpu_info *avalon)
         s_last_autotune_ts = now;
         int wall_w = info->power_info[0][6];
         int max_t = (int)info->miner[0].m_temp_summax;
+        int out_t = info->outlet_temp[0];
+        int cal_pout = (int)info->cali_info[0].param.max_pout;
+        int psu_ceil = (cal_pout >= 50 && cal_pout <= 140) ? (cal_pout + 1) : 141;
         uint8_t cur_mode = info->workmode[0];
         int8_t cur_lvl = (int8_t)(info->worklvl[0] & 0xff);
         int8_t min_lvl = (int8_t)((info->worklvl[0] & 0x00ff0000) >> 16);
         int8_t max_lvl = (int8_t)((info->worklvl[0] & 0xff000000) >> 24);
 
-        /* Always enforce hard thermal & GaN PSU safety ceiling */
-        if (max_t >= 89 || wall_w >= 141) {
+        /* Always enforce hard thermal (chip 89C, outlet 90C) & GaN PD PSU safety ceiling */
+        if (max_t >= 89 || out_t >= 90 || wall_w >= psu_ceil) {
             s_state.autotune_throttled = true;
             snprintf(s_state.autotune_reason, sizeof(s_state.autotune_reason),
-                     "thermal/power guard (%dC, %dW)", max_t, wall_w);
+                     "thermal/power guard (%dC/out:%dC, %dW/%dW)", max_t, out_t, wall_w, psu_ceil);
             if (cur_lvl > min_lvl) {
                 int8_t next_lvl = cur_lvl - 1;
                 uint16_t type = (AVA_P_SET_SYS << 8) | AVA_P_SET_SYS_LEVEL;
@@ -552,7 +565,7 @@ void freedom_ext_tick(struct cgpu_info *avalon)
             double total_shares = (double)(total_accepted + total_rejected);
             double hw_err_pct = (total_shares > 10.0) ? ((double)hw_errors * 100.0 / total_shares) : 0.0;
 
-            if (hw_err_pct > 2.5 || max_t >= 82) {
+            if (hw_err_pct > 2.5 || max_t >= 82 || out_t >= 84) {
                 s_state.autotune_throttled = true;
                 snprintf(s_state.autotune_reason, sizeof(s_state.autotune_reason),
                          "step-down (temp=%dC err=%.1f%%)", max_t, hw_err_pct);
@@ -561,7 +574,7 @@ void freedom_ext_tick(struct cgpu_info *avalon)
                     uint16_t type = (AVA_P_SET_SYS << 8) | AVA_P_SET_SYS_LEVEL;
                     service_msg_data_send(type, (uint8_t *)&next_lvl, sizeof(uint8_t));
                 }
-            } else if (max_t <= 74 && wall_w > 0 && wall_w <= 135 && hw_err_pct < 0.8) {
+            } else if (max_t <= 74 && out_t < 80 && wall_w > 0 && wall_w <= (psu_ceil - 5) && hw_err_pct < 0.8) {
                 s_state.autotune_throttled = false;
                 snprintf(s_state.autotune_reason, sizeof(s_state.autotune_reason),
                          "optimal silicon (%dC, %dW)", max_t, wall_w);
@@ -645,7 +658,7 @@ size_t freedom_build_status_json(char *buf, size_t max_len)
     return (size_t)snprintf(buf, max_len,
         "{\n"
         "  \"device\": \"Canaan Avalon Nano 3S\",\n"
-        "  \"firmware\": \"Freedom-OS-v0.3-OfficialSDK\",\n"
+        "  \"firmware\": \"Freedom-OS-v0.4-SDKRefined\",\n"
         "  \"profile\": \"%s\",\n"
         "  \"autotune\": {\"enabled\":%s,\"throttled\":%s,\"reason\":\"%s\"},\n"
         "  \"frequency_mhz\": %.0f,\n"

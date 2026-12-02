@@ -339,18 +339,31 @@ int cookie_verify(int len,const char *cookie_ptr)
 uint32_t load_html_file(uint8_t *buf,char *pdir)
 {
 	FILE *infile;
+    if (!buf || !pdir)
+        return 0;
     infile = fopen(pdir, "rb");
+    if (!infile)
+        return 0;
 	fseek(infile, 0, SEEK_END);
-	int len = ftell(infile);
+	long len = ftell(infile);
 	fseek(infile, 0, SEEK_SET);
-    len = fread(buf,sizeof(unsigned char), len, infile);
+    if (len <= 0) {
+        fclose(infile);
+        return 0;
+    }
+    /* Keep within pHTTP_TX (320 * 1024 bytes) with room for NUL */
+    if (len > (320 * 1024 - 1))
+        len = (320 * 1024 - 1);
+    size_t n = fread(buf, sizeof(unsigned char), (size_t)len, infile);
 	fclose(infile);
-	return len > 0 ? len : 0;
+	return (uint32_t)n;
 }
 
 uint32_t load_html(uint8_t *buf,uint8_t type)
 {
     uint32_t file_len = 0;   
+    if (type >= sizeof(info) / sizeof(info[0]))
+        return 0;
     file_len = load_html_file(buf,info[type].pdir);
     buf[file_len] = 0;
     return file_len;    

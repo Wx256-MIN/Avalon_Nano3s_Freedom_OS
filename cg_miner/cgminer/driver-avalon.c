@@ -131,10 +131,14 @@ static uint16_t service_msg_recv(uint8_t *pdata,uint16_t *type)
 	uint32_t offset = 0;
 	Msg msg_recv;
 	struct mm_header *hdr = &msg_recv.pkg.hdr;
+	if (g_msgId < 0 || !pdata || !type)
+		return 0;
 	do{
 		res = msgrcv(g_msgId, &msg_recv, sizeof(msg_recv.pkg), MM_AVALON_MTYPE, 0);
 		if(res > 0)
 		{
+			if (offset + MSG_PKG_DATA_LEN > 512)
+				return 0;
 			memcpy(pdata+offset,msg_recv.pkg.mtext,MSG_PKG_DATA_LEN);
 			offset += MSG_PKG_DATA_LEN;
 			if(hdr->idx == (hdr->num-1))
@@ -148,7 +152,7 @@ static uint16_t service_msg_recv(uint8_t *pdata,uint16_t *type)
 		{
 			try ++;
 		}
-	}while(!recv_ok || (try>MAX_TRY));
+	}while(!recv_ok && (try <= MAX_TRY));
 	return 0;
 }
 
@@ -1160,7 +1164,7 @@ static int64_t avalon_scanhash(struct thr_info *thr)
 
 	/* Freedom OS periodic auto-tuner, status-sync LED, LCD rotation & dual-pool slice */
 	freedom_ext_tick(avalon);
-	if (freedom_should_rotate_split_work()) {
+	if (freedom_should_rotate_split_work(info->pool_no)) {
 		avalon_sswork_update(avalon);
 	}
 	/* Step 6: Calculate hashes. Use the diff1 value which is scaled by

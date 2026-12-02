@@ -13,7 +13,7 @@ mkdir -p "$BUILD_DIR"
 cd "$BUILD_DIR"
 rm -rf "$BUILD_DIR"/*
 
-CC=riscv64-unknown-linux-gnu-gcc CXX=riscv64-unknown-linux-gnu-g++ cmake .. -DAVALON_CPU=k230 -DFW_VERSION=30 -DRELEASE_LVL=2
+CC=riscv64-unknown-linux-gnu-gcc CXX=riscv64-unknown-linux-gnu-g++ cmake .. -DAVALON_CPU=k230 -DFW_VERSION=40 -DRELEASE_LVL=2
 make -j"$(nproc)"
 ls -lh "$BUILD_DIR/cg_miner"
 file "$BUILD_DIR/cg_miner" || true

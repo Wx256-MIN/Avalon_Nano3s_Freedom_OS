@@ -34,7 +34,7 @@ typedef struct {
 void freedom_ext_init(void);
 void freedom_ext_tick(struct cgpu_info *avalon);
 struct pool *freedom_select_pool_for_work(void);
-bool freedom_should_rotate_split_work(void);
+bool freedom_should_rotate_split_work(int current_pool_no);
 
 int freedom_set_profile(const char *profile_name);
 int freedom_set_dualpool(bool enabled, const char *mode, int ratio_pct);

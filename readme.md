@@ -1,81 +1,95 @@
-## 1. Overview
-Here is the network service layer source code of nano3s.
+# Avalon Nano 3S — Freedom OS v0.5 (Mujina Edition)
 
-## 2. Building
-### 2.1 Basic packages and tools install
-It is recommended to build on Ubuntu 18.04 or Ubuntu 20.04.
-```shell
-sudo apt-get install git wget cmake tar gcc g++ libconfuse-dev mtd-utils mtools
+Custom firmware and machined-instrument WebUI for the **Canaan Avalon Nano 3S** (`K230` + 12× 4nm `A3197S` ASICs), compiled directly against Canaan's official `Avalon_Nano3s` and `canaan_sdk_for_linux` sources (`FW_VERSION=50`).
+
+> **[Download Latest Release (`v0.5`)](https://github.com/Wx256-MIN/Avalon_Nano3s_Freedom_OS/releases/tag/v0.5)** · Artifact: `Avalon_Nano3s_Freedom_Official_v0.5.kdimg` (`35,885,056` bytes)  
+> SHA-256: `BCB1D9CDC6CB0934833E3F82E02C5325B0555474DBB6D15B707499868FC9DB38`
+
+---
+
+## Interface Previews
+
+### Overview — Live Instrument, Twin Dials & Round Best Diff
+![Freedom OS v0.5 Overview](docs/screenshots/01-overview.png)
+
+### Tuning & V/F Bench — Pareto Profiles, Core Voltage/PLL & Fan Override
+![Tuning and V/F Bench](docs/screenshots/02-tuning-vf.png)
+
+### Silicon Array — Dual-Bank 12-ASIC A3197S Hashboard Map
+![12-ASIC Silicon Array](docs/screenshots/03-silicon-array.png)
+
+### Peripherals — WS2812 Share-Pulse LEDs, ST7789 SPI LCD & Piezo Buzzer
+![LED, LCD and Buzzer Controls](docs/screenshots/04-peripherals.png)
+
+---
+
+## Key Features
+
+### 1. Dual-Axis Pareto Auto-Tuner & Direct V/F Control
+- **8 Operating Profiles (`POST /api/profile`)**: Stock tiers (`low`, `medium`, `high`, `autotune`) plus thermal/efficiency targets (`quiet` 65W, `efficient` 95W, `balanced` 112W, `maxhash` 140W, `pareto`).
+- **Direct Silicon Override (`POST /api/vf`)**: Adjust Core Voltage (`3200–4000 mV`, clamped against runtime `power_info[0][7..8]`) via `AVA_P_SET_PERIPH_VOLT` and ASIC PLL clock (`300–1195 MHz`) via `AVA_P_SET_ASIC_PLL` with calibrated stepper controls.
+- **15s PLL Slew-Rate Dwell & Pareto Memory**: Prevents rapid V/F thrashing and persists the highest efficiency point (`best_j_th`, `best_ths`, `best_mv`, `best_mhz`) to `/data/userconfig/freedom_cfg.json`.
+- **Hard Thermal & USB-PD Envelope**: Automatically steps down clock/level if die temperature reaches `>= 89°C`, outlet reaches `>= 90°C`, or wall draw hits the `141W` USB-PD ceiling.
+
+### 2. Fan PWM Override & Thermal Interlock
+- **Auto PID or Fixed Duty (`POST /api/fan`)**: Lock fixed fan duty (`15–100%`) or restore `-1` (Auto PID) via `AVA_P_SET_PERIPH_FAN`.
+- **Emergency Thermal Override**: Automatically forces **100% fan duty** if ASIC die hits `>= 83°C` or exhaust outlet hits `>= 86°C`, even while locked to a quiet manual duty cycle.
+
+### 3. Round Best Diff + Automatic Block Reset
+- Tracks the highest difficulty share submitted by the miner (`best_diff` and human-formatted `best_diff_fmt`) on the persistent header strip and Overview KPI card.
+- When `update_work_stats()` detects a solved block (`work->share_diff >= current_diff`), it preserves the winning difficulty in `last_block_diff` / `last_block_diff_fmt` and atomically resets round `best_diff` to `0` for the next round.
+
+### 4. Stratum-Reactive WS2812 LEDs & ST7789 240x240 Display
+- **GPIO 34 LED Engine (`POST /api/led`)**: `share_pulse` (holds calm resting glow and flashes bright accent on live accepted share deltas), `cylon`, `status_sync` (green online / amber warm / red hot or offline), `christmas`, `halloween`, `rainbow`, `breathe`, `static`, and `off`.
+- **SPI Display Control (`POST /api/display`)**: Switch screens (`Telemetry`, `Bitcoin Clock`, `Multi-Pool`, `Access QR`), control backlight brightness (`0–100%`), and toggle 10-second auto-rotation.
+
+### 5. Non-Blocking Piezo Buzzer & Self-Healing Stall Watchdog
+- **Piezo Audio Engine (`POST /api/sound`)**: Dedicated background worker driving `/dev/input/event1` (`EV_SND` / `SND_TONE`) with `boot`, `chime`, `high_diff`, `block_found`, `alert`, and `stop` plus mute/per-event toggles.
+- **Autonomous Stall Watchdog**: Monitors chip work progress while connected to an active pool; after `>= 300s` at 0 hashrate, forces fan to `100%`, chirps an alert, records `/data/userconfig/last_wdt_reboot` (with a `1h` anti-boot-loop cooldown), and issues a clean reboot.
+
+### 6. Live 3-Pool Manager (No Reboot) & Multiplexer
+- **Hot-Reload Stratum (`POST /api/pools`)**: Updates up to 3 pools in `/data/userconfig/cgminer.conf` and rebinds active `cgminer` sockets live without rebooting, complete with one-click presets (`IxTech Pool`, `Public Pool Solo`, `CKPool Solo`, `OCEAN`, `Braiins`, `F2Pool`).
+- **Dual-Pool Multiplexer (`POST /api/dualpool`)**: Run concurrent **Split Hashrate** (`5–95%` slice allocation) or **Hot Failover**.
+
+### 7. Open Local REST API & Prometheus Telemetry
+| Method | Endpoint | Purpose |
+| :--- | :--- | :--- |
+| `GET` | `/api/status` | Full JSON telemetry (hashrate, Pareto, V/F, fan, 12 ASICs, Best Diff, pools, LED, LCD, sound, watchdog) |
+| `GET` | `/metrics` | Prometheus text exposition (`miner_hashrate_ths`, `miner_power_watts`, `miner_efficiency_j_th`, `miner_best_diff`, ...) |
+| `POST` | `/api/profile` | `?name=low\|medium\|high\|autotune\|quiet\|efficient\|balanced\|maxhash\|pareto` |
+| `POST` | `/api/vf` | `?mv=3200..4000&mhz=300..1195` |
+| `POST` | `/api/fan` | `?pct=-1\|15..100` |
+| `POST` | `/api/pools` | Form-encoded `u0,w0,p0..u2,w2,p2` (live Stratum rebind) |
+| `POST` | `/api/dualpool` | `?enabled=1&mode=split\|failover&ratio=70` |
+| `POST` | `/api/led` | `?enabled=1&mode=...&color=hex&brightness=0..100` |
+| `POST` | `/api/display` | `?enabled=1&screen=0..3&brightness=0..100&auto_rotate=0\|1` |
+| `POST` | `/api/sound` | `?tune=chime\|high_diff\|block_found\|stop&muted=0\|1` |
+
+---
+
+## Safety & Flashing Notes
+
+> **Beta Firmware Notice:** Freedom OS v0.5 is compiled cleanly with RISC-V Xuantie-900 GCC and verified (`10/10 [OK]` partitions via `mk_kdimg.py verify`), but has not yet completed long-duration soak tests on physical hardware.
+> - **Stock Boot & Power Safety Preserved:** Bootloaders (`u-boot-spl`, `u-boot`), `rtt`, Linux kernel, `rootfs_ubi`, and `mm_miner` are **100% unmodified stock Canaan binaries** — only `cg_miner` and `dashboard.html` inside `app_ubi` are customized.
+> - **Recovery:** Always keep Canaan's official factory `.kdimg` and **K230BurningTool** ready before flashing via USB-C Boot mode.
+> - **Network Exposure:** `/api/*` REST endpoints have no authentication cookie check; run only on a trusted LAN.
+
+---
+
+## Building From Source (Cross-Compile)
+
+```bash
+bash scripts/compile_cgminer.sh
+bash scripts/package_freedom_official.sh
 ```
 
-### 2.2 Build
-Download code. 
-```shell
-git clone git@github.com:Canaan-Creative/Avalon_Nano3s.git
-```
-Build.
-```shell
-cd Avalon_Nano3s
-scripts/build
-```
-You will be prompted with the following message.
-Select the correct model information and enter the desired version num. as shown below:
-```shell
-[INFO] Please select Model [n]
-(0) NANO3S
+Or follow Canaan's standard `K230BurningTool` instructions in [docs/](docs/) to flash the `.kdimg` over USB-C SPI NAND.
 
-Your Choice [0]: 
-[INFO] Model: NANO3S
+<details>
+<summary>Upstream Canaan Build & Burning Reference</summary>
 
-[INFO] CPU: k230
+1. Download `K230BurningTool` (`K230BurningTool-Windows-v2.1.0-0-gd24909e.zip`).
+2. Select `Avalon_Nano3s_Freedom_Official_v0.5.kdimg`, **Image part name: all**, **Medium: SPI NAND**.
+3. Unplug Wi-Fi module, connect USB-A-to-USB-A cable, hold the pinhole boot button while powering on until detected in burn mode, and click **Start**.
 
-[INFO] Please input version num [nn]: 22
-
-[INFO] CGminer Version 22
-
-[INFO] CGminer release level 0
-
-```
-
-This compilation process will take a few minutes, and if everything goes well, you should see the following files in output directory.
-```shell
-output/
-├── Avalon_Nano3s_2025012122_b377540.kdimg.gz          # spinand flash image gz package
-├── Avalon_Nano3s_USB_2025012122_b377540.aup.img.gz    # udisk image gz package
-```
-Note: Put the image gz package file you made where you want to use it.
-
-## 3. Imges Burning
-### 3.1 Flash image
-Avalon_Nano3s_2025012122_b377540.kdimg.gz is used to update the system image of the nano3s device, which is burned using the burning tool.
-Note: Please decompress the image before burning. Examples use the decompress tool to decompress as: Avalon_Nano3s_2025012122_b377540.kdimg
-#### 3.1.1 Burning Under Windows
-1) Download tools: If you don't have the tools, please download them first(burn_tool download address: `https://kendryte-download.canaan-creative.com/k230/downloads/burn_tool/v2.1.0/K230BurningTool-Windows-v2.1.0-0-gd24909e.zip`). If you have the tools, ignore this step.
-
-2) Decompression tools: Unzip K230BurningTool-Windows-v2.1.0-0-gd24909e.zip
-
-3) Tools use method: Execute K230BurningTool.exe. Click open button and select Avalon_Nano3s_2025012122_b377540.kdimg, Image part name select all, Medium select SPI NAND.
-![](docs/burn_tool_open.png)
-![](docs/burn_tool_select.png)
-
-4) Details description: Unplug the Wi-Fi Receiver module,use double type A wire to link the nano3s and pc, then use the pin to hold the invisible button of the device, and then power on the device to make the nano3s enter the burn mode. 
-Take the burn photo as shown below:
-![](docs/nano3s_pin_press.png)
-Note: You can be prompted to enter burn mode by observing the debug box on the right of the tool.
-![](docs/burn_tool_debug_box_burn_mode.png)
-
-5) Click Start button to burn: this process will take a few minutes, when Downloading Completed appears means burn success.
-![](docs/burn_tool_start.png)
-![](docs/burn_tool_upgrading.png)
-![](docs/burn_tool_upgrade_completed.png)
-
-After the upgrade is completed, your nano3s system has been changed to your own system, which has root privileges. 
-Please plug the Wi-Fi Receiver module and power the nano3s back on.
-
-### 3.2 Udisk image
-Avalon_Nano3s_USB_2025012122_b377540.aup.img.gz is Udisk upgrade images, only support on nano3s with sysimage build by yourself! 
-#### 3.2.1 Burning Under Windows
-Under Windows, you can use the Rufus tool to burn the TF card (Rufus tool download address: `http://rufus.ie/downloads/`).
-Please refer to the instructions:"docs/Nano3s Udisk upgrade instructions.docx" for details.
-
-## Enjoy the Nano3s development journey.
+</details>

@@ -367,6 +367,82 @@ static void http_listen_cb(struct mg_connection *c, int ev, void *ev_data, void 
 				st.disp_auto_rotate ? "true" : "false");
 			return;
 		}
+		if (mg_http_match_uri(hm, "/api/fan")) {
+			char pct_s[16] = {0};
+			int pct = -1;
+			if (freedom_get_param(hm, "pct", pct_s, sizeof(pct_s)) > 0)
+				pct = atoi(pct_s);
+			if (freedom_set_fan(pct) == 0) {
+				mg_http_reply(c, 200, "Content-Type: application/json\r\nAccess-Control-Allow-Origin: *\r\n",
+					"{\"status\":\"ok\",\"fan_manual_pct\":%d}\n", pct);
+			} else {
+				mg_http_reply(c, 400, "Content-Type: application/json\r\nAccess-Control-Allow-Origin: *\r\n",
+					"{\"error\":\"fan pct must be -1 or 15..100\"}\n");
+			}
+			return;
+		}
+		if (mg_http_match_uri(hm, "/api/vf")) {
+			char mv_s[16] = {0}, mhz_s[16] = {0};
+			int mv = 0, mhz = 0;
+			if (freedom_get_param(hm, "mv", mv_s, sizeof(mv_s)) > 0) mv = atoi(mv_s);
+			if (freedom_get_param(hm, "mhz", mhz_s, sizeof(mhz_s)) > 0) mhz = atoi(mhz_s);
+			if (freedom_set_vf(mv, mhz) == 0) {
+				mg_http_reply(c, 200, "Content-Type: application/json\r\nAccess-Control-Allow-Origin: *\r\n",
+					"{\"status\":\"ok\",\"mv\":%d,\"mhz\":%d}\n", mv, mhz);
+			} else {
+				mg_http_reply(c, 400, "Content-Type: application/json\r\nAccess-Control-Allow-Origin: *\r\n",
+					"{\"error\":\"invalid V/F range (3200-4000mV, 300-1195MHz)\"}\n");
+			}
+			return;
+		}
+		if (mg_http_match_uri(hm, "/api/pools")) {
+			char u[3][384] = {{0}}, w[3][160] = {{0}}, p[3][160] = {{0}};
+			const char *urls[3] = {u[0], u[1], u[2]};
+			const char *users[3] = {w[0], w[1], w[2]};
+			const char *passes[3] = {p[0], p[1], p[2]};
+			freedom_get_param(hm, "u0", u[0], sizeof(u[0]));
+			freedom_get_param(hm, "w0", w[0], sizeof(w[0]));
+			freedom_get_param(hm, "p0", p[0], sizeof(p[0]));
+			freedom_get_param(hm, "u1", u[1], sizeof(u[1]));
+			freedom_get_param(hm, "w1", w[1], sizeof(w[1]));
+			freedom_get_param(hm, "p1", p[1], sizeof(p[1]));
+			freedom_get_param(hm, "u2", u[2], sizeof(u[2]));
+			freedom_get_param(hm, "w2", w[2], sizeof(w[2]));
+			freedom_get_param(hm, "p2", p[2], sizeof(p[2]));
+			if (freedom_set_live_pools(urls, users, passes, 3) == 0) {
+				mg_http_reply(c, 200, "Content-Type: application/json\r\nAccess-Control-Allow-Origin: *\r\n",
+					"{\"status\":\"ok\",\"reboot_required\":false}\n");
+			} else {
+				mg_http_reply(c, 400, "Content-Type: application/json\r\nAccess-Control-Allow-Origin: *\r\n",
+					"{\"error\":\"primary pool url and worker required\"}\n");
+			}
+			return;
+		}
+		if (mg_http_match_uri(hm, "/api/sound")) {
+			char tune_s[24] = {0}, mute_s[16] = {0}, sh_s[16] = {0}, blk_s[16] = {0};
+			freedom_state_t st;
+			freedom_get_state(&st);
+			bool muted = st.sound_muted, on_share = st.sound_on_share, on_block = st.sound_on_block;
+			bool cfg_changed = false;
+			if (freedom_get_param(hm, "muted", mute_s, sizeof(mute_s)) > 0) {
+				muted = (strcmp(mute_s, "true") == 0 || atoi(mute_s) == 1); cfg_changed = true;
+			}
+			if (freedom_get_param(hm, "on_share", sh_s, sizeof(sh_s)) > 0) {
+				on_share = (strcmp(sh_s, "true") == 0 || atoi(sh_s) == 1); cfg_changed = true;
+			}
+			if (freedom_get_param(hm, "on_block", blk_s, sizeof(blk_s)) > 0) {
+				on_block = (strcmp(blk_s, "true") == 0 || atoi(blk_s) == 1); cfg_changed = true;
+			}
+			if (cfg_changed) freedom_set_sound_cfg(muted, on_share, on_block);
+			if (freedom_get_param(hm, "tune", tune_s, sizeof(tune_s)) > 0)
+				freedom_play_sound(tune_s);
+			freedom_get_state(&st);
+			mg_http_reply(c, 200, "Content-Type: application/json\r\nAccess-Control-Allow-Origin: *\r\n",
+				"{\"status\":\"ok\",\"muted\":%s,\"on_share\":%s,\"on_block\":%s,\"last_tune\":\"%s\"}\n",
+				st.sound_muted ? "true" : "false", st.sound_on_share ? "true" : "false",
+				st.sound_on_block ? "true" : "false", st.sound_last_tune);
+			return;
+		}
 
         if (mg_strcmp(hm->method, mg_str_s("GET")) == 0)
         {

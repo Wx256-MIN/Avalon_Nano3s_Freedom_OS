@@ -55,10 +55,13 @@ typedef struct {
     int  watchdog_stall_sec;
     time_t watchdog_last_reboot;
     char watchdog_status[32];
+
+    uint64_t last_block_diff;
 } freedom_state_t;
 
 void freedom_ext_init(void);
 void freedom_ext_tick(struct cgpu_info *avalon);
+void freedom_on_block_found(uint64_t block_diff);
 struct pool *freedom_select_pool_for_work(void);
 bool freedom_should_rotate_split_work(int current_pool_no);
 

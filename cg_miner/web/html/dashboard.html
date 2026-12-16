@@ -75,7 +75,7 @@ button,input,select{font:inherit;color:inherit}
 .c7{grid-column:span 7}.c5{grid-column:span 5}.c6{grid-column:span 6}.c12{grid-column:span 12}
 .hero-num{font-size:38px;font-weight:700;letter-spacing:-.025em;line-height:1}
 .hero-unit{font-size:14px;color:var(--muted);font-weight:500;margin-left:4px}
-.stat-bar{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:12px;padding-top:12px;border-top:1px solid var(--line)}
+.stat-bar{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin-top:12px;padding-top:12px;border-top:1px solid var(--line)}
 .stat-mini{background:var(--well);border:1px solid var(--line);border-radius:7px;padding:8px 10px;box-shadow:var(--recess)}
 .stat-mini .lbl{font-size:10px;text-transform:uppercase;letter-spacing:.06em;color:var(--dim);font-weight:600}
 .stat-mini .val{font-size:14px;font-weight:700;margin-top:2px}
@@ -201,6 +201,7 @@ dialog::backdrop{background:rgba(0,0,0,.66);overflow:hidden;overscroll-behavior:
         <span class="pill">Freq <strong id="top-freq">-- MHz</strong></span>
         <span class="pill">Core <strong id="top-mv">-- mV</strong></span>
         <span class="pill">Eff <strong id="top-eff">-- J/TH</strong></span>
+        <span class="pill">Best <strong id="top-best" style="color:var(--amber)">0</strong></span>
       </div>
       <span class="mono" style="font-size:11px;color:var(--muted)" id="top-fw">Freedom-OS-v0.5</span>
     </header>
@@ -222,8 +223,9 @@ dialog::backdrop{background:rgba(0,0,0,.66);overflow:hidden;overscroll-behavior:
           <div class="stat-bar">
             <div class="stat-mini"><div class="lbl">Accepted</div><div class="val mono" style="color:var(--green)" id="st-acc">0</div></div>
             <div class="stat-mini"><div class="lbl">Rejected / HW</div><div class="val mono" id="st-rej">0 / 0</div></div>
+            <div class="stat-mini"><div class="lbl">Best Diff (Round)</div><div class="val mono" style="color:var(--amber)" id="st-best" title="Resets automatically when miner finds a block">0</div></div>
             <div class="stat-mini"><div class="lbl">Stratum Ping</div><div class="val mono" id="st-ping">-- ms</div></div>
-            <div class="stat-mini"><div class="lbl">Blocks Found</div><div class="val mono" style="color:var(--amber)" id="st-blk">0</div></div>
+            <div class="stat-mini"><div class="lbl">Blocks Found</div><div class="val mono" style="color:var(--green)" id="st-blk">0</div></div>
           </div>
         </div>
 
@@ -622,13 +624,14 @@ function poll(){
     const activeUrl=(d.dual_pool&&d.dual_pool.primary&&d.dual_pool.primary.url)||'--';
     document.getElementById('top-pool').innerText=activeUrl.replace(/^stratum\+tcp:\/\//,'');
     document.getElementById('pool-dot').className='dot '+((d.dual_pool&&d.dual_pool.primary&&d.dual_pool.primary.status==='mining')?'':'bad');
-    document.getElementById('top-prof').innerText=d.profile.toUpperCase();document.getElementById('top-freq').innerText=(d.frequency_mhz||0)+' MHz';document.getElementById('top-mv').innerText=d.voltage_mv+' mV';document.getElementById('top-eff').innerText=d.efficiency_j_th.toFixed(1)+' J/TH';document.getElementById('top-fw').innerText=d.firmware||'Freedom-OS-v0.5';
+    document.getElementById('top-prof').innerText=d.profile.toUpperCase();document.getElementById('top-freq').innerText=(d.frequency_mhz||0)+' MHz';document.getElementById('top-mv').innerText=d.voltage_mv+' mV';document.getElementById('top-eff').innerText=d.efficiency_j_th.toFixed(1)+' J/TH';document.getElementById('top-best').innerText=d.best_diff_fmt||'0';document.getElementById('top-fw').innerText=d.firmware||'Freedom-OS-v0.5';
 
     document.getElementById('ov-hash').innerHTML=`${d.hashrate_ths.toFixed(2)}<span class="hero-unit">TH/s</span>`;
     const best=(d.pareto&&d.pareto.best_j_th>0)?d.pareto.best_j_th.toFixed(1)+' J/TH':'--';
     document.getElementById('ov-eff-line').innerText=`${d.efficiency_j_th.toFixed(1)} J/TH · Pareto Best: ${best}`;
     document.getElementById('st-acc').innerText=d.shares_accepted;document.getElementById('st-rej').innerText=`${d.shares_rejected} / ${d.hw_errors}`;
-    document.getElementById('st-ping').innerText=`${d.ping_ms} ms`;document.getElementById('st-blk').innerText=d.found_blocks||0;
+    document.getElementById('st-best').innerText=d.best_diff_fmt||'0';
+    document.getElementById('st-ping').innerText=`${d.ping_ms} ms`;document.getElementById('st-blk').innerText=(d.last_block_diff>0?`${d.found_blocks||0} (${d.last_block_diff_fmt})`:(d.found_blocks||0));
 
     document.getElementById('dial-w').innerText=d.power_w+'W';document.getElementById('dial-w-sub').innerText=`${d.voltage_mv}mV · PD 141W`;
     setArc('arc-pwr',d.power_w/145,d.power_w>=136?'#ef4444':(d.power_w>=100?'#f59e0b':'#22c55e'));

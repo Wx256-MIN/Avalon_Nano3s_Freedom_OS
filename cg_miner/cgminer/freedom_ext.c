@@ -1024,6 +1024,24 @@ void freedom_ext_tick(struct cgpu_info *avalon)
     }
 }
 
+void freedom_on_block_found(uint64_t block_diff)
+{
+    pthread_mutex_lock(&s_freedom_lock);
+    s_state.last_block_diff = block_diff;
+    pthread_mutex_unlock(&s_freedom_lock);
+}
+
+static void format_diff_str(uint64_t val, char *out, size_t sz)
+{
+    if (!out || sz == 0) return;
+    if (val >= 1000000000000000ULL)      snprintf(out, sz, "%.2fP", (double)val / 1e15);
+    else if (val >= 1000000000000ULL)    snprintf(out, sz, "%.2fT", (double)val / 1e12);
+    else if (val >= 1000000000ULL)       snprintf(out, sz, "%.2fG", (double)val / 1e9);
+    else if (val >= 1000000ULL)          snprintf(out, sz, "%.2fM", (double)val / 1e6);
+    else if (val >= 1000ULL)             snprintf(out, sz, "%.1fK", (double)val / 1e3);
+    else                                 snprintf(out, sz, "%" PRIu64, val);
+}
+
 void freedom_get_state(freedom_state_t *out)
 {
     if (!out) return;
@@ -1038,6 +1056,13 @@ size_t freedom_build_status_json(char *buf, size_t max_len)
     struct avalon_info *info = cgpu ? (struct avalon_info *)cgpu->device_data : NULL;
     freedom_state_t st;
     freedom_get_state(&st);
+
+    cg_rlock(&control_lock);
+    uint64_t cur_best_diff = best_diff;
+    cg_runlock(&control_lock);
+    char best_fmt[24], last_blk_fmt[24];
+    format_diff_str(cur_best_diff, best_fmt, sizeof(best_fmt));
+    format_diff_str(st.last_block_diff, last_blk_fmt, sizeof(last_blk_fmt));
 
     double ghs_spd = info ? ((double)info->miner[0].mhsspd / 1000.0) : 0.0;
     double ths_spd = ghs_spd / 1000.0;
@@ -1106,6 +1131,10 @@ size_t freedom_build_status_json(char *buf, size_t max_len)
         "  \"shares_accepted\": %" PRId64 ",\n"
         "  \"shares_rejected\": %" PRId64 ",\n"
         "  \"hw_errors\": %d,\n"
+        "  \"best_diff\": %" PRIu64 ",\n"
+        "  \"best_diff_fmt\": \"%s\",\n"
+        "  \"last_block_diff\": %" PRIu64 ",\n"
+        "  \"last_block_diff_fmt\": \"%s\",\n"
         "  \"found_blocks\": %u,\n"
         "  \"uptime_sec\": %.0f,\n"
         "  \"ping_ms\": %d,\n"
@@ -1131,7 +1160,7 @@ size_t freedom_build_status_json(char *buf, size_t max_len)
         st.vf_target_mv, st.vf_target_mhz, vmin, vmax, AVALON_DEFAULT_FREQUENCY_MAX,
         st.fan_manual_pct, fan_pct, fan_rpm,
         freq, vout, iout, wall_w, max_t, inlet_t, outlet_t, fan_rpm, fan_pct,
-        ths_spd, eff, total_accepted, total_rejected, hw_errors, found_blocks, total_secs,
+        ths_spd, eff, total_accepted, total_rejected, hw_errors, cur_best_diff, best_fmt, st.last_block_diff, last_blk_fmt, found_blocks, total_secs,
         cgpu ? cgpu->share_ping : 0, asics_json,
         st.dual_pool_enabled ? "true" : "false", st.dual_pool_mode, st.dual_pool_ratio_pct, st.split_active_pool,
         p0_url, p0_usr, p0 ? p0->accepted : 0, p0 ? p0->rejected : 0, (p0 && p0->stratum_active) ? "mining" : "offline",
@@ -1161,6 +1190,10 @@ size_t freedom_build_metrics_prom(char *buf, size_t max_len)
     int64_t p1_acc = (total_pools > 1 && pools && pools[1]) ? pools[1]->accepted : 0;
     double eff = (ths > 0.05 && wall_w > 0) ? ((double)wall_w / ths) : 0.0;
 
+    cg_rlock(&control_lock);
+    uint64_t cur_best_diff = best_diff;
+    cg_runlock(&control_lock);
+
     return (size_t)snprintf(buf, max_len,
         "# HELP miner_hashrate_ths Current Nano 3S hashrate in TH/s\n"
         "# TYPE miner_hashrate_ths gauge\n"
@@ -1183,6 +1216,9 @@ size_t freedom_build_metrics_prom(char *buf, size_t max_len)
         "# HELP miner_shares_accepted Accepted shares total\n"
         "# TYPE miner_shares_accepted counter\n"
         "miner_shares_accepted %" PRId64 "\n"
+        "# HELP miner_best_diff Highest share difficulty in current block round\n"
+        "# TYPE miner_best_diff gauge\n"
+        "miner_best_diff %" PRIu64 "\n"
         "# HELP miner_pool_shares_accepted Shares accepted per pool\n"
         "# TYPE miner_pool_shares_accepted counter\n"
         "miner_pool_shares_accepted{pool=\"primary\"} %" PRId64 "\n"
@@ -1190,6 +1226,6 @@ size_t freedom_build_metrics_prom(char *buf, size_t max_len)
         "# HELP miner_dualpool_ratio_pct Primary pool split ratio percentage\n"
         "# TYPE miner_dualpool_ratio_pct gauge\n"
         "miner_dualpool_ratio_pct %d\n",
-        ths, wall_w, eff, max_t, fan_rpm, fan_pct, total_accepted, p0_acc, p1_acc, st.dual_pool_ratio_pct
+        ths, wall_w, eff, max_t, fan_rpm, fan_pct, total_accepted, cur_best_diff, p0_acc, p1_acc, st.dual_pool_ratio_pct
     );
 }

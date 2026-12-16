@@ -51,6 +51,7 @@ char *curly = ":D";
 #include "driver-avalon.h"
 #endif
 #include "poolcfg.h"
+#include "freedom_ext.h"
 
 struct strategies strategies[] = {
 	{ "Failover" },
@@ -3863,7 +3864,14 @@ static void update_work_stats(struct thr_info *thr, struct work *work)
 		work->pool->solved++;
 		found_blocks++;
 		work->mandatory = true;
-		applog(LOG_NOTICE, "Found block for pool %d!", work->pool->pool_no);
+		freedom_on_block_found(work->share_diff);
+		cg_wlock(&control_lock);
+		best_diff = 0;
+		memset(best_share, 0, sizeof(best_share));
+		suffix_string(best_diff, best_share, sizeof(best_share), 0);
+		work->pool->best_diff = 0;
+		cg_wunlock(&control_lock);
+		applog(LOG_NOTICE, "Found block for pool %d! Best diff reset for new round.", work->pool->pool_no);
 	}
 
 	mutex_lock(&stats_lock);

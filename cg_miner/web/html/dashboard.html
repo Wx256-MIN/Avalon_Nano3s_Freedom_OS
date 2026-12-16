@@ -3,500 +3,523 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Avalon Nano 3S | Freedom OS v0.5</title>
+<title>Nano 3S · Freedom OS v0.5</title>
 <style>
-:root{--bg:#090d16;--card:rgba(17,24,39,.88);--card2:rgba(15,23,42,.92);--border:rgba(255,255,255,.09);--fg:#f8fafc;--muted:#94a3b8;--accent:#10b981;--btc:#f7931a;--cyan:#00f0ff;--amber:#f59e0b;--red:#ef4444;--purp:#a855f7}
-.light{--bg:#f1f5f9;--card:rgba(255,255,255,.92);--card2:#ffffff;--border:rgba(15,23,42,.12);--fg:#0f172a;--muted:#475569}
+:root{
+  --bg:#0c0d10;--panel:#13151a;--well:#090a0d;--hover:#1a1d24;
+  --line:#232730;--line2:#2f3542;--fg:#eceef2;--muted:#8890a0;--dim:#545b6b;
+  --amber:#e89217;--amber-soft:rgba(232,146,23,.13);
+  --green:#22c55e;--green-soft:rgba(34,197,94,.12);
+  --warn:#eab308;--red:#ef4444;--red-soft:rgba(239,68,68,.12);
+  --mono:"SF Mono","JetBrains Mono","Cascadia Code",Consolas,ui-monospace,monospace;
+  --sans:-apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Roboto,sans-serif;
+}
+.light{
+  --bg:#f2f2ef;--panel:#ffffff;--well:#f7f7f5;--hover:#ededeb;
+  --line:#dedee3;--line2:#c8c8d0;--fg:#121418;--muted:#5b6270;--dim:#8c93a3;
+  --amber:#d47d08;--amber-soft:rgba(212,125,8,.10);
+  --green:#16a34a;--green-soft:rgba(22,163,74,.10);
+}
 *{box-sizing:border-box}
-body{margin:0;padding:14px 18px;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--fg);min-height:100vh;transition:background .2s,color .2s}
-.top-bar{height:4px;width:100%;border-radius:99px;background:linear-gradient(90deg,var(--accent),var(--btc),#3b82f6,var(--purp));margin-bottom:14px}
-.wrap{max-width:1380px;margin:0 auto;display:flex;flex-direction:column;gap:14px}
-.card{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:16px;backdrop-filter:blur(10px)}
-.header{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px}
-.brand{display:flex;align-items:center;gap:12px}
-.logo{width:42px;height:42px;border-radius:13px;background:linear-gradient(135deg,#f59e0b,#ea580c);color:#fff;font-weight:900;font-size:20px;display:flex;align-items:center;justify-content:center;box-shadow:0 0 18px rgba(247,147,26,.35)}
-.badge{font-size:11px;font-weight:700;padding:2px 9px;border-radius:99px;background:rgba(16,185,129,.12);color:var(--accent);border:1px solid rgba(16,185,129,.35)}
-.badge-purp{background:rgba(168,85,247,.14);color:#c084fc;border-color:rgba(168,85,247,.38)}
-.nav{display:flex;gap:4px;padding:4px;border-radius:12px;background:rgba(15,23,42,.45);border:1px solid var(--border);overflow-x:auto}
-.nav button{background:none;border:0;color:var(--muted);padding:7px 12px;border-radius:9px;font-size:12px;font-weight:600;cursor:pointer;white-space:nowrap}
-.nav button.active{background:var(--accent);color:#06120e;font-weight:800}
-.actions{display:flex;gap:8px;align-items:center}
-.btn{border:1px solid var(--border);background:var(--card2);color:var(--fg);padding:7px 12px;border-radius:10px;font-size:12px;font-weight:700;cursor:pointer}
-.btn:hover{border-color:var(--accent)}
-.btn-primary{background:linear-gradient(90deg,#10b981,#059669);color:#04130d;border:0}
-.btn-btc{background:linear-gradient(90deg,#f7931a,#ea580c);color:#fff;border:0}
-.btn-cyan{background:linear-gradient(90deg,#0891b2,#2563eb);color:#fff;border:0}
-.btn-purp{background:linear-gradient(90deg,#9333ea,#6366f1);color:#fff;border:0}
-.btn-danger{background:rgba(239,68,68,.12);color:#f87171;border-color:rgba(239,68,68,.35)}
-.grid4{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}
-.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:14px}
-.grid6{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px}
-.kpi-lbl{font-size:11px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);font-weight:700}
-.kpi-val{font-size:25px;font-weight:900;font-family:ui-monospace,Consolas,monospace;margin:4px 0}
-.kpi-sub{font-size:11px;color:var(--muted)}
+html,body{margin:0;padding:0;background:var(--bg);color:var(--fg);font-family:var(--sans);font-size:13px;-webkit-font-smoothing:antialiased}
+button,input,select{font:inherit;color:inherit}
+.mono{font-family:var(--mono);font-variant-numeric:tabular-nums}
+.shell{display:grid;grid-template-columns:232px 1fr;min-height:100vh}
+.rail{background:var(--panel);border-right:1px solid var(--line);display:flex;flex-direction:column;justify-content:space-between;padding:16px 12px;position:sticky;top:0;height:100vh}
+.brand{display:flex;align-items:center;gap:10px;padding:4px 6px 14px;border-bottom:1px solid var(--line)}
+.brand-mark{width:30px;height:30px;border-radius:6px;background:var(--well);border:1px solid var(--line2);display:grid;place-items:center;color:var(--amber);flex-shrink:0}
+.brand-title{font-weight:700;font-size:13px;letter-spacing:.01em;line-height:1.2}
+.brand-sub{font-size:11px;color:var(--muted);font-family:var(--mono)}
+.nav{display:flex;flex-direction:column;gap:2px;margin-top:14px}
+.nav button{display:flex;align-items:center;justify-content:space-between;width:100%;padding:8px 10px;border-radius:6px;border:1px solid transparent;background:none;color:var(--muted);font-size:12.5px;font-weight:500;cursor:pointer;text-align:left;transition:background .12s,color .12s}
+.nav button:hover{background:var(--hover);color:var(--fg)}
+.nav button.active{background:var(--well);border-color:var(--line2);color:var(--fg);font-weight:600;box-shadow:inset 2px 0 0 var(--amber)}
+.nav-l{display:flex;align-items:center;gap:9px}
+.kbd{font-family:var(--mono);font-size:10px;color:var(--dim);border:1px solid var(--line);padding:1px 5px;border-radius:4px}
+.rail-foot{border-top:1px solid var(--line);padding-top:12px;display:flex;flex-direction:column;gap:8px}
+.wdt-line{display:flex;align-items:center;justify-content:space-between;font-size:11px;padding:6px 8px;background:var(--well);border:1px solid var(--line);border-radius:6px}
+.dot{width:7px;height:7px;border-radius:50%;background:var(--green);display:inline-block;flex-shrink:0}
+.dot.warn{background:var(--warn)} .dot.bad{background:var(--red)}
+.main{display:flex;flex-direction:column;min-width:0}
+.topbar{height:48px;border-bottom:1px solid var(--line);background:var(--panel);display:flex;align-items:center;justify-content:space-between;padding:0 20px;gap:12px;position:sticky;top:0;z-index:20}
+.status-strip{display:flex;align-items:center;gap:16px;font-size:12px;overflow-x:auto;white-space:nowrap}
+.pill{display:inline-flex;align-items:center;gap:6px;padding:3px 8px;border-radius:5px;border:1px solid var(--line);background:var(--well);font-size:11px;font-family:var(--mono);color:var(--muted)}
+.pill strong{color:var(--fg);font-weight:600}
+.top-acts{display:flex;align-items:center;gap:6px;flex-shrink:0}
+.btn{padding:6px 11px;border-radius:6px;border:1px solid var(--line2);background:var(--well);color:var(--fg);font-size:12px;font-weight:500;cursor:pointer;display:inline-flex;align-items:center;gap:6px;transition:border-color .12s,background .12s}
+.btn:hover{border-color:var(--muted);background:var(--hover)}
+.btn-amber{background:var(--amber);border-color:var(--amber);color:#0b0c0f;font-weight:600}
+.btn-amber:hover{filter:brightness(1.07);background:var(--amber)}
+.btn-ghost{background:transparent;border-color:var(--line)}
+.btn-danger{color:#f87171;border-color:rgba(239,68,68,.35)}
+.btn-danger:hover{background:var(--red-soft);border-color:var(--red)}
+.content{padding:18px 20px;max-width:1280px;width:100%;margin:0 auto;display:flex;flex-direction:column;gap:16px}
 .hidden{display:none!important}
-.prof-card{padding:12px;border-radius:12px;border:1px solid var(--border);background:var(--card2);cursor:pointer;transition:.15s}
-.prof-card.selected{border:2px solid var(--accent);box-shadow:0 0 18px rgba(16,185,129,.22)}
-.row{display:flex;align-items:center;justify-content:space-between;gap:10px}
-.bar-bg{height:10px;width:100%;border-radius:99px;background:rgba(148,163,184,.18);overflow:hidden}
-.bar-fill{height:100%;background:var(--accent);transition:width .3s}
-input[type=text],input[type=password],input[type=number],select{width:100%;padding:8px 10px;border-radius:9px;border:1px solid var(--border);background:var(--card2);color:var(--fg);font-size:12px;font-family:ui-monospace,Consolas,monospace}
-input[type=range]{width:100%;accent-color:var(--btc);cursor:pointer}
-.swatch{width:26px;height:26px;border-radius:8px;border:2px solid rgba(255,255,255,.25);cursor:pointer}
-.mode-btn{padding:8px 10px;border-radius:10px;border:1px solid var(--border);background:var(--card2);color:var(--fg);font-size:12px;font-weight:700;cursor:pointer;text-align:left}
-.mode-btn.active{border:2px solid var(--accent);color:var(--accent);background:rgba(16,185,129,.08)}
-.mode-btn.active-cyan{border:2px solid var(--cyan);color:var(--cyan);background:rgba(0,240,255,.08)}
-.chip{padding:10px;border-radius:11px;border:1px solid var(--border);background:var(--card2);text-align:center}
-.bezel{padding:14px;border-radius:22px;background:linear-gradient(180deg,#1e293b,#0f172a);border:3px solid #334155;display:inline-block}
-.led-strip{display:flex;gap:6px;align-items:center;justify-content:center;padding:8px;border-radius:10px;background:rgba(2,6,23,.65);border:1px solid var(--border)}
-.led-px{width:16px;height:16px;border-radius:50%;transition:.18s}
-pre{background:rgba(2,6,23,.8);color:#cbd5e1;padding:12px;border-radius:10px;font-size:11px;overflow:auto;border:1px solid var(--border);margin:0}
-#toast{position:fixed;bottom:20px;right:20px;background:var(--accent);color:#04130d;font-weight:800;font-size:12px;padding:10px 16px;border-radius:11px;box-shadow:0 10px 25px rgba(0,0,0,.4);opacity:0;transform:translateY(20px);transition:.25s;pointer-events:none;z-index:99}
-#toast.show{opacity:1;transform:translateY(0)}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:16px}
+.card-hd{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px}
+.card-t{font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}
+.sub{font-size:11.5px;color:var(--muted)}
+.g12{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:14px}
+.c7{grid-column:span 7}.c5{grid-column:span 5}.c6{grid-column:span 6}.c4{grid-column:span 4}.c8{grid-column:span 8}.c12{grid-column:span 12}
+.hero-num{font-size:34px;font-weight:700;letter-spacing:-.02em;line-height:1}
+.hero-unit{font-size:14px;color:var(--muted);font-weight:500;margin-left:4px}
+.kv-row{display:flex;justify-content:space-between;align-items:center;padding:7px 0;border-bottom:1px solid var(--line);font-size:12px}
+.kv-row:last-child{border-bottom:0;padding-bottom:0}
+.meter{height:6px;background:var(--well);border:1px solid var(--line);border-radius:3px;overflow:hidden;margin-top:5px}
+.meter>i{display:block;height:100%;background:var(--green);transition:width .25s}
+.meter>i.amber{background:var(--amber)} .meter>i.red{background:var(--red)}
+table{width:100%;border-collapse:collapse;font-size:12px}
+th{text-align:left;font-size:11px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;padding:8px 10px;border-bottom:1px solid var(--line)}
+td{padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:middle}
+tr:last-child td{border-bottom:0}
+.prof-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.prof-btn{padding:11px 12px;border-radius:6px;border:1px solid var(--line);background:var(--well);text-align:left;cursor:pointer;transition:.12s}
+.prof-btn:hover{border-color:var(--line2);background:var(--hover)}
+.prof-btn.sel{border-color:var(--amber);background:var(--amber-soft)}
+.prof-name{font-weight:600;font-size:12.5px;display:flex;justify-content:space-between;align-items:center}
+.prof-meta{font-size:11px;color:var(--muted);margin-top:4px;font-family:var(--mono)}
+.field{width:100%;padding:7px 9px;border-radius:6px;border:1px solid var(--line2);background:var(--well);font-family:var(--mono);font-size:12px}
+.field:focus{outline:none;border-color:var(--amber)}
+input[type=range]{width:100%;accent-color:var(--amber);cursor:pointer;margin:4px 0}
+.seg{display:flex;border:1px solid var(--line2);border-radius:6px;background:var(--well);padding:2px;gap:2px}
+.seg button{flex:1;padding:6px 10px;border:0;border-radius:4px;background:none;color:var(--muted);font-size:12px;font-weight:500;cursor:pointer}
+.seg button.active{background:var(--panel);color:var(--fg);font-weight:600;box-shadow:0 1px 2px rgba(0,0,0,.25)}
+.asic-grid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px}
+.asic-cell{background:var(--well);border:1px solid var(--line);border-radius:6px;padding:10px}
+.led-pcb{display:flex;align-items:center;justify-content:space-between;padding:12px 14px;background:#08090b;border:1px solid var(--line2);border-radius:6px}
+.led-px{width:14px;height:14px;border-radius:50%;border:1px solid rgba(255,255,255,.15);transition:.15s}
+.sw{width:22px;height:22px;border-radius:4px;border:1px solid rgba(255,255,255,.25);cursor:pointer}
+.bezel{padding:12px;background:#08090b;border:1px solid var(--line2);border-radius:10px;display:inline-block}
+pre{margin:0;padding:12px;background:var(--well);border:1px solid var(--line);border-radius:6px;font-family:var(--mono);font-size:11.5px;line-height:1.5;overflow:auto;color:var(--fg)}
+.toast{position:fixed;bottom:18px;right:18px;background:var(--panel);border:1px solid var(--amber);color:var(--fg);padding:9px 14px;border-radius:6px;font-size:12px;font-weight:500;box-shadow:0 8px 24px rgba(0,0,0,.45);opacity:0;transform:translateY(10px);transition:.18s;pointer-events:none;z-index:50}
+.toast.show{opacity:1;transform:translateY(0)}
+@media(max-width:960px){
+  .shell{grid-template-columns:1fr}
+  .rail{height:auto;position:static;border-right:0;border-bottom:1px solid var(--line);padding:10px 12px}
+  .nav{flex-direction:row;overflow-x:auto;margin-top:10px}
+  .nav button{width:auto;white-space:nowrap}
+  .kbd,.rail-foot{display:none}
+  .c7,.c5,.c6,.c4,.c8{grid-column:span 12}
+  .prof-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .asic-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+}
 </style>
 </head>
 <body>
-<div class="top-bar"></div>
-<div class="wrap">
-  <header class="card header">
-    <div class="brand">
-      <div class="logo">&#8383;</div>
-      <div>
-        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
-          <strong style="font-size:16px">Avalon Nano 3S</strong>
-          <span class="badge">Freedom OS v0.5</span>
-          <span class="badge badge-purp">Mujina Edition</span>
-          <span class="badge" id="wdt-badge">WDT: HEALTHY</span>
-        </div>
-        <div style="font-size:11px;color:var(--muted);margin-top:2px" id="nav-sub">12x Canaan 4nm ASICs &bull; Initializing...</div>
-      </div>
-    </div>
-    <nav class="nav">
-      <button onclick="switchTab('dashboard')" id="tab-dashboard" class="active">&#9889; Dashboard</button>
-      <button onclick="switchTab('tuning')" id="tab-tuning">&#128640; V/F, Fan &amp; Pareto</button>
-      <button onclick="switchTab('pools')" id="tab-pools">&#127760; Live Pools</button>
-      <button onclick="switchTab('asics')" id="tab-asics">&#128300; 12 ASICs</button>
-      <button onclick="switchTab('hardware')" id="tab-hardware">&#128161; LED, LCD &amp; Buzzer</button>
-      <button onclick="switchTab('api')" id="tab-api">&#128225; REST / Metrics</button>
-    </nav>
-    <div class="actions">
-      <button class="btn" onclick="document.body.classList.toggle('light')" title="Toggle Theme">&#127763;</button>
-      <button class="btn" onclick="if(confirm('Reboot Nano 3S?'))document.rebootform.submit()">&#8635; Reboot</button>
-      <button class="btn btn-danger" onclick="document.logoutform.submit()">Logout</button>
-    </div>
-  </header>
-
-  <!-- DASHBOARD -->
-  <section id="view-dashboard" style="display:flex;flex-direction:column;gap:14px">
-    <div class="grid4">
-      <div class="card">
-        <div class="kpi-lbl">Real-Time Hashrate</div>
-        <div class="kpi-val" style="color:var(--accent)" id="kpi-hash">0.00 <span style="font-size:13px;color:var(--muted)">TH/s</span></div>
-        <div class="kpi-sub" id="kpi-prof">Profile: HIGH &bull; Ping: -- ms</div>
-      </div>
-      <div class="card">
-        <div class="kpi-lbl">Power &amp; Pareto Peak</div>
-        <div class="kpi-val" style="color:var(--btc)" id="kpi-pwr">0 <span style="font-size:13px;color:var(--muted)">W</span></div>
-        <div class="kpi-sub" id="kpi-eff">Eff: -- J/TH &bull; Best: -- J/TH</div>
-      </div>
-      <div class="card">
-        <div class="kpi-lbl">ASIC Temp &amp; Fan PWM</div>
-        <div class="kpi-val" style="color:var(--cyan)" id="kpi-temp">0&deg;C</div>
-        <div class="kpi-sub" id="kpi-fan">Fan: --% (-- RPM) &bull; Vout: -- mV</div>
-      </div>
-      <div class="card">
-        <div class="kpi-lbl">Shares &amp; Uptime</div>
-        <div class="kpi-val" id="kpi-shares">0 / 0</div>
-        <div class="kpi-sub" id="kpi-uptime">Uptime: 0h 0m &bull; Blocks: 0</div>
-      </div>
-    </div>
-
-    <div class="grid2">
-      <div class="card">
-        <div class="row" style="margin-bottom:8px">
-          <div>
-            <div style="font-weight:800;font-size:14px">Live Hashrate Telemetry (60s Window)</div>
-            <div style="font-size:11px;color:var(--muted)">Polled live from K230 Linux /api/status</div>
-          </div>
-          <span class="badge" id="chart-badge">0.00 TH/s</span>
-        </div>
-        <div style="height:215px;width:100%"><canvas id="hashChart" style="width:100%;height:100%"></canvas></div>
-      </div>
-      <div class="card" style="display:flex;flex-direction:column;justify-content:space-between;gap:10px">
-        <div class="row">
-          <div>
-            <div style="font-weight:800;font-size:14px">Active Multi-Pool Failover &amp; Split</div>
-            <div style="font-size:11px;color:var(--muted)" id="dash-dp-mode">Mode: Failover</div>
-          </div>
-          <button class="btn" onclick="switchTab('pools')">Edit Live (No Reboot)</button>
-        </div>
-        <div class="bar-bg"><div class="bar-fill" id="dash-dp-bar" style="width:70%;background:linear-gradient(90deg,var(--cyan),var(--btc))"></div></div>
-        <div style="padding:9px;border-radius:10px;background:var(--card2);border:1px solid var(--border)">
-          <div class="row"><strong style="font-size:12px;color:var(--cyan)">Pool 1 (Primary)</strong><span class="badge" id="dash-pa-status">--</span></div>
-          <div style="font-size:11px;color:var(--muted);margin-top:3px;word-break:break-all" id="dash-pa-url">--</div>
-          <div style="font-size:11px;margin-top:3px" id="dash-pa-shares">Accepted: 0 | Rejected: 0</div>
-        </div>
-        <div style="padding:9px;border-radius:10px;background:var(--card2);border:1px solid var(--border)">
-          <div class="row"><strong style="font-size:12px;color:var(--btc)">Pool 2 (Failover / Split B)</strong><span class="badge" id="dash-pb-status">--</span></div>
-          <div style="font-size:11px;color:var(--muted);margin-top:3px;word-break:break-all" id="dash-pb-url">--</div>
-          <div style="font-size:11px;margin-top:3px" id="dash-pb-shares">Accepted: 0 | Rejected: 0</div>
-        </div>
-      </div>
-    </div>
-  </section>
-
-  <!-- POWER, PARETO AUTO-TUNER, DIRECT V/F & FAN -->
-  <section id="view-tuning" class="card hidden" style="display:flex;flex-direction:column;gap:14px">
-    <div class="row">
-      <div>
-        <h2 style="margin:0;font-size:18px">Pareto Power Profiles, Direct V/F &amp; Fan Controller</h2>
-        <div style="font-size:12px;color:var(--muted)">Hardware-verified IPC: 15s PLL dwell guard, 141W USB-PD ceiling, proactive thermal fan ramp</div>
-      </div>
-      <span class="badge" id="at-status-badge">Nominal</span>
-    </div>
-
-    <div class="grid4">
-      <div class="prof-card" id="pcard-low" onclick="applyProfile('low')">
-        <div class="row"><strong>&#127793; LOW (Eco)</strong><span style="color:var(--accent);font-weight:800">68W</span></div>
-        <div class="kpi-val" style="font-size:19px">3.2 TH/s</div>
-        <div class="kpi-sub">3200 mV &bull; Ultra-Quiet (~30 dB)</div>
-      </div>
-      <div class="prof-card" id="pcard-medium" onclick="applyProfile('medium')">
-        <div class="row"><strong>&#9878; MEDIUM</strong><span style="color:var(--cyan);font-weight:800">100W</span></div>
-        <div class="kpi-val" style="font-size:19px">4.7 TH/s</div>
-        <div class="kpi-sub">3300 mV &bull; Daily Driver</div>
-      </div>
-      <div class="prof-card" id="pcard-high" onclick="applyProfile('high')">
-        <div class="row"><strong>&#128293; HIGH</strong><span style="color:var(--btc);font-weight:800">140W</span></div>
-        <div class="kpi-val" style="font-size:19px">6.0 TH/s</div>
-        <div class="kpi-sub">Stock Full Output</div>
-      </div>
-      <div class="prof-card" id="pcard-autotune" onclick="applyProfile('autotune')">
-        <div class="row"><strong>&#129302; PARETO AUTO</strong><span style="color:var(--purp);font-weight:800">ADAPTIVE</span></div>
-        <div class="kpi-val" style="font-size:19px">3.1-6.3 TH/s</div>
-        <div class="kpi-sub" id="at-reason">Closed-loop optimizer</div>
-      </div>
-      <div class="prof-card" id="pcard-quiet" onclick="applyProfile('quiet')">
-        <div class="row"><strong>&#129323; QUIET CAP</strong><span style="color:var(--accent);font-weight:800">65W</span></div>
-        <div class="kpi-sub">Bedside low-noise Pareto lock</div>
-      </div>
-      <div class="prof-card" id="pcard-efficient" onclick="applyProfile('efficient')">
-        <div class="row"><strong>&#9889; EFFICIENT</strong><span style="color:var(--cyan);font-weight:800">95W</span></div>
-        <div class="kpi-sub">Best J/TH sweet-spot curve</div>
-      </div>
-      <div class="prof-card" id="pcard-balanced" onclick="applyProfile('balanced')">
-        <div class="row"><strong>&#9878; BALANCED</strong><span style="color:var(--btc);font-weight:800">112W</span></div>
-        <div class="kpi-sub">Cool thermals + 5.2+ TH/s</div>
-      </div>
-      <div class="prof-card" id="pcard-maxhash" onclick="applyProfile('maxhash')">
-        <div class="row"><strong>&#128640; MAXHASH</strong><span style="color:var(--red);font-weight:800">140W</span></div>
-        <div class="kpi-sub">Max TH/s inside 141W PD guard</div>
-      </div>
-    </div>
-
-    <div class="grid2">
-      <!-- Direct V/F Control -->
-      <div class="card" style="background:var(--card2);display:flex;flex-direction:column;gap:10px">
-        <div class="row">
-          <strong style="font-size:14px">Direct Silicon V/F Override</strong>
-          <span class="badge badge-purp" id="pareto-best-lbl">Pareto Best: --</span>
-        </div>
-        <div>
-          <div class="row" style="font-size:12px"><span>Core Voltage (mV)</span><strong id="vf-mv-lbl">3450 mV</strong></div>
-          <input type="range" id="vf-mv" min="3200" max="4000" step="10" value="3450" oninput="document.getElementById('vf-mv-lbl').innerText=this.value+' mV'">
-        </div>
-        <div>
-          <div class="row" style="font-size:12px"><span>ASIC PLL Frequency (MHz)</span><strong id="vf-mhz-lbl">890 MHz</strong></div>
-          <input type="range" id="vf-mhz" min="300" max="1195" step="5" value="890" oninput="document.getElementById('vf-mhz-lbl').innerText=this.value+' MHz'">
-        </div>
-        <div style="display:flex;gap:8px">
-          <button class="btn btn-purp" style="flex:1" onclick="applyVF()">Apply Custom V/F Now</button>
-          <button class="btn" onclick="applyProfile('pareto')">Return to Pareto Auto</button>
-        </div>
-      </div>
-
-      <!-- Fan Duty Controller -->
-      <div class="card" style="background:var(--card2);display:flex;flex-direction:column;gap:10px">
-        <div class="row">
-          <strong style="font-size:14px">Manual &amp; PID Fan Controller</strong>
-          <span class="badge" id="fan-mode-badge">AUTO PID</span>
-        </div>
-        <div style="font-size:12px;color:var(--muted)">Hardware override ramps fan to 100% automatically if ASIC &ge; 83&deg;C or Outlet &ge; 86&deg;C.</div>
-        <div>
-          <div class="row" style="font-size:12px"><span>Fixed Duty Cycle (%)</span><strong id="fan-pct-lbl">60%</strong></div>
-          <input type="range" id="fan-pct" min="15" max="100" value="60" oninput="document.getElementById('fan-pct-lbl').innerText=this.value+'%'">
-        </div>
-        <div style="display:flex;gap:8px">
-          <button class="btn btn-cyan" style="flex:1" onclick="applyFan(document.getElementById('fan-pct').value)">Lock Fixed Fan %</button>
-          <button class="btn btn-primary" style="flex:1" onclick="applyFan(-1)">Enable Auto PID</button>
-        </div>
-      </div>
-    </div>
-  </section>
-
-  <!-- LIVE POOLS -->
-  <section id="view-pools" class="card hidden" style="display:flex;flex-direction:column;gap:14px">
-    <div class="row">
-      <div>
-        <h2 style="margin:0;font-size:18px">Live 3-Pool Manager (No Reboot) &amp; Split Multiplexer</h2>
-        <div style="font-size:12px;color:var(--muted)">Rebinds active cgminer Stratum sockets instantaneously while persisting cgminer.conf</div>
-      </div>
-      <label style="font-size:12px;font-weight:700"><input type="checkbox" id="dp-en" onchange="updateRatioLabel()"> Enable Split Mode</label>
-    </div>
-    <div class="grid2">
-      <div class="card" style="background:var(--card2);display:flex;flex-direction:column;gap:10px">
-        <div class="kpi-lbl">Pool Presets (Fill Slot #1)</div>
-        <select onchange="applyPoolPreset(this.value)">
-          <option value="">-- Choose Known Pool Preset --</option>
-          <option value="stratum+tcp://pool.ixtech.xyz:3333">IxTech Pool (pool.ixtech.xyz:3333)</option>
-          <option value="stratum+tcp://public-pool.io:21496">Public Pool Solo (public-pool.io:21496)</option>
-          <option value="stratum+tcp://solo.ckpool.org:3333">CKPool Solo (solo.ckpool.org:3333)</option>
-          <option value="stratum+tcp://mine.ocean.xyz:3334">OCEAN Pool (mine.ocean.xyz:3334)</option>
-          <option value="stratum+tcp://stratum.braiins.com:3333">Braiins Pool (stratum.braiins.com:3333)</option>
-          <option value="stratum+tcp://btc.f2pool.com:3333">F2Pool (btc.f2pool.com:3333)</option>
-        </select>
-        <div class="kpi-lbl" style="margin-top:4px">Multiplexer Strategy</div>
-        <div style="display:flex;gap:8px">
-          <button class="mode-btn active" id="dp-btn-split" onclick="setDpMode('split')" style="flex:1">Split Ratio (Concurrent)</button>
-          <button class="mode-btn" id="dp-btn-failover" onclick="setDpMode('failover')" style="flex:1">Hot Failover</button>
-        </div>
-        <div id="dp-slider-wrap">
-          <div class="row" style="font-size:12px;margin-bottom:4px"><span>Pool 1 / Pool 2 Share Split</span><strong id="dp-ratio-lbl">70% / 30%</strong></div>
-          <input type="range" id="dp-ratio" min="5" max="95" value="70" oninput="updateRatioLabel()">
-        </div>
-        <button class="btn btn-primary" onclick="saveDualPool()">Apply Multiplexer Strategy</button>
-      </div>
-
-      <div class="card" style="background:var(--card2);display:flex;flex-direction:column;gap:8px">
-        <div class="kpi-lbl">3-Slot Stratum Credentials (Applied Live)</div>
-        <input type="text" id="inp-p1" placeholder="Pool 1 URL (stratum+tcp://solo.ckpool.org:3333)">
-        <div style="display:flex;gap:8px"><input type="text" id="inp-w1" placeholder="Worker 1"><input type="password" id="inp-pw1" value="x" placeholder="Pass 1"></div>
-        <input type="text" id="inp-p2" placeholder="Pool 2 URL (Failover / Split B)">
-        <div style="display:flex;gap:8px"><input type="text" id="inp-w2" placeholder="Worker 2"><input type="password" id="inp-pw2" value="x" placeholder="Pass 2"></div>
-        <input type="text" id="inp-p3" placeholder="Pool 3 URL (Emergency Backup)">
-        <div style="display:flex;gap:8px"><input type="text" id="inp-w3" placeholder="Worker 3"><input type="password" id="inp-pw3" value="x" placeholder="Pass 3"></div>
-        <button class="btn btn-btc" onclick="saveLivePools()">Save &amp; Switch Pools Live (No Reboot)</button>
-      </div>
-    </div>
-  </section>
-
-  <!-- 12 ASIC CHIPS -->
-  <section id="view-asics" class="card hidden" style="display:flex;flex-direction:column;gap:12px">
-    <div class="row">
-      <div>
-        <h2 style="margin:0;font-size:18px">12-ASIC 4nm Silicon Heatmap</h2>
-        <div style="font-size:12px;color:var(--muted)">Per-chip temperature, domain voltage, and PLL clock from A3197S chain</div>
-      </div>
-      <span class="badge">Chain #0 (12 Chips)</span>
-    </div>
-    <div class="grid6" id="asic-grid"></div>
-  </section>
-
-  <!-- LED, DISPLAY & PIEZO BUZZER -->
-  <section id="view-hardware" class="card hidden" style="display:flex;flex-direction:column;gap:14px">
+<div class="shell">
+  <aside class="rail">
     <div>
-      <h2 style="margin:0;font-size:18px">WS2812 Share-Pulse LED, ST7789 LCD &amp; Piezo Buzzer</h2>
-      <div style="font-size:12px;color:var(--muted)">Hardware-native GPIO34 DMA, SPI RGB565 Display &amp; /dev/input/event1 PWM Beeper</div>
-    </div>
-    <div class="grid2">
-      <!-- LED -->
-      <div class="card" style="background:var(--card2);display:flex;flex-direction:column;gap:10px">
-        <div class="row">
-          <div><strong style="font-size:14px">WS2812 9-Pixel LED Engine</strong><div style="font-size:11px;color:var(--muted)">Stratum-reactive Share-Pulse &amp; Effects</div></div>
-          <label style="font-size:12px;font-weight:700"><input type="checkbox" id="led-en" checked onchange="syncLedPreview()"> Enabled</label>
-        </div>
-        <div class="led-strip" id="led-strip"></div>
-        <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px">
-          <button class="mode-btn active" id="lmode-breathe" onclick="pickLedMode('breathe')">Breathe</button>
-          <button class="mode-btn" id="lmode-share_pulse" onclick="pickLedMode('share_pulse')">Share Pulse &#9889;</button>
-          <button class="mode-btn" id="lmode-cylon" onclick="pickLedMode('cylon')">Cylon Scan</button>
-          <button class="mode-btn" id="lmode-static" onclick="pickLedMode('static')">Static</button>
-          <button class="mode-btn" id="lmode-rainbow" onclick="pickLedMode('rainbow')">Rainbow</button>
-          <button class="mode-btn" id="lmode-status_sync" onclick="pickLedMode('status_sync')">Status Sync</button>
-          <button class="mode-btn" id="lmode-christmas" onclick="pickLedMode('christmas')">Christmas</button>
-          <button class="mode-btn" id="lmode-halloween" onclick="pickLedMode('halloween')">Halloween</button>
-          <button class="mode-btn" id="lmode-off" onclick="pickLedMode('off')">Off</button>
-        </div>
-        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
-          <button class="swatch" style="background:#F7931A" onclick="pickLedColor('#F7931A')"></button>
-          <button class="swatch" style="background:#00F0FF" onclick="pickLedColor('#00F0FF')"></button>
-          <button class="swatch" style="background:#10B981" onclick="pickLedColor('#10B981')"></button>
-          <button class="swatch" style="background:#A855F7" onclick="pickLedColor('#A855F7')"></button>
-          <button class="swatch" style="background:#EF4444" onclick="pickLedColor('#EF4444')"></button>
-          <input type="color" id="led-picker" value="#F7931A" onchange="pickLedColor(this.value)" style="width:34px;height:26px;border:0;background:none;cursor:pointer">
-          <input type="text" id="led-hex" value="#F7931A" maxlength="7" onchange="pickLedColor(this.value)" style="width:78px;text-align:center">
+      <div class="brand">
+        <div class="brand-mark">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="6" y="6" width="12" height="12" rx="2"/><path d="M9 1v3M15 1v3M9 20v3M15 20v3M1 9h3M1 15h3M20 9h3M20 15h3"/></svg>
         </div>
         <div>
-          <div class="row" style="font-size:12px"><span>Brightness</span><strong id="led-br-lbl">75%</strong></div>
-          <input type="range" id="led-br" min="0" max="100" value="75" oninput="document.getElementById('led-br-lbl').innerText=this.value+'%';syncLedPreview()">
-        </div>
-        <button class="btn btn-btc" onclick="applyLed()">Apply Hardware LED Settings</button>
-
-        <!-- PIEZO BUZZER -->
-        <div style="border-top:1px solid var(--border);padding-top:10px;margin-top:4px;display:flex;flex-direction:column;gap:8px">
-          <div class="row">
-            <strong style="font-size:13px">&#128266; Piezo Buzzer (/dev/input/event1)</strong>
-            <label style="font-size:11px"><input type="checkbox" id="snd-mute" onchange="saveSoundCfg()"> Mute All</label>
-          </div>
-          <div style="display:flex;gap:14px;font-size:11px">
-            <label><input type="checkbox" id="snd-share" onchange="saveSoundCfg()"> Chime on Accepted Share</label>
-            <label><input type="checkbox" id="snd-block" checked onchange="saveSoundCfg()"> Fanfare on Block</label>
-          </div>
-          <div style="display:flex;gap:6px;flex-wrap:wrap">
-            <button class="btn" onclick="playTune('chime')">&#9834; Chime</button>
-            <button class="btn" onclick="playTune('high_diff')">&#9834; High Diff</button>
-            <button class="btn btn-btc" onclick="playTune('block_found')">&#127942; Block Victory</button>
-            <button class="btn btn-danger" onclick="playTune('stop')">Stop</button>
-          </div>
+          <div class="brand-title">Avalon Nano 3S</div>
+          <div class="brand-sub">Freedom OS v0.5</div>
         </div>
       </div>
-
-      <!-- DISPLAY -->
-      <div class="card" style="background:var(--card2);display:flex;flex-direction:column;gap:12px">
-        <div class="row">
-          <div><strong style="font-size:14px">ST7789 240x240 Display</strong><div style="font-size:11px;color:var(--muted)">/dev/fb0 SPI RGB565</div></div>
-          <label style="font-size:12px;font-weight:700"><input type="checkbox" id="disp-en" checked onchange="drawLcd()"> Enabled</label>
-        </div>
-        <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px">
-          <button class="mode-btn active-cyan" id="dscr-0" onclick="pickDispScreen(0)">Telemetry Dashboard</button>
-          <button class="mode-btn" id="dscr-1" onclick="pickDispScreen(1)">Bitcoin Clock</button>
-          <button class="mode-btn" id="dscr-2" onclick="pickDispScreen(2)">Dual Pool Tracker</button>
-          <button class="mode-btn" id="dscr-3" onclick="pickDispScreen(3)">QR &amp; IP Access</button>
-        </div>
-        <div class="row" style="gap:14px">
-          <div style="flex:1">
-            <div class="row" style="font-size:12px"><span>Backlight</span><strong id="disp-br-lbl">85%</strong></div>
-            <input type="range" id="disp-br" min="0" max="100" value="85" oninput="document.getElementById('disp-br-lbl').innerText=this.value+'%'">
-          </div>
-          <label style="font-size:12px;font-weight:700;white-space:nowrap"><input type="checkbox" id="disp-rot"> Auto-Rotate (10s)</label>
-        </div>
-        <div style="text-align:center">
-          <div class="bezel">
-            <canvas id="lcdCanvas" width="240" height="240" style="width:240px;height:240px;border-radius:10px;display:block"></canvas>
-            <div style="font-size:9px;color:#64748b;letter-spacing:.15em;margin-top:6px;font-family:monospace">AVALON NANO 3S &bull; ST7789</div>
-          </div>
-        </div>
-        <button class="btn btn-cyan" onclick="applyDisplay()">Apply Hardware Display Settings</button>
-      </div>
+      <nav class="nav">
+        <button id="tab-overview" class="active" onclick="go('overview')"><span class="nav-l">Overview</span><span class="kbd">1</span></button>
+        <button id="tab-tuning" onclick="go('tuning')"><span class="nav-l">Tuning &amp; V/F</span><span class="kbd">2</span></button>
+        <button id="tab-pools" onclick="go('pools')"><span class="nav-l">Pools &amp; Split</span><span class="kbd">3</span></button>
+        <button id="tab-asics" onclick="go('asics')"><span class="nav-l">Silicon Array</span><span class="kbd">4</span></button>
+        <button id="tab-hw" onclick="go('hw')"><span class="nav-l">LED, LCD &amp; Audio</span><span class="kbd">5</span></button>
+        <button id="tab-api" onclick="go('api')"><span class="nav-l">REST / Metrics</span><span class="kbd">6</span></button>
+      </nav>
     </div>
-  </section>
-
-  <!-- REST API -->
-  <section id="view-api" class="card hidden" style="display:flex;flex-direction:column;gap:12px">
-    <h2 style="margin:0;font-size:18px">Freedom OS v0.5 REST API &amp; Prometheus Metrics</h2>
-    <div class="grid2">
-      <div>
-        <div class="kpi-lbl" style="margin-bottom:6px">Endpoints (Port 80)</div>
-        <pre>GET  /api/status   - Telemetry, Pareto, V/F, Fan, Pools, WDT, Buzzer
-GET  /metrics      - Prometheus scrape exporter
-POST /api/profile  - ?name=low|medium|high|autotune|quiet|efficient|balanced|maxhash|pareto
-POST /api/vf       - ?mv=3200..4000&amp;mhz=300..1195
-POST /api/fan      - ?pct=-1|15..100
-POST /api/pools    - form body u0,w0,p0,u1,w1,p1,u2,w2,p2 (No Reboot!)
-POST /api/dualpool - ?enabled=1&amp;mode=split|failover&amp;ratio=70
-POST /api/led      - ?enabled=1&amp;mode=breathe|share_pulse|cylon|...&amp;color=F7931A&amp;brightness=80
-POST /api/display  - ?enabled=1&amp;screen=0..3&amp;brightness=85&amp;auto_rotate=0
-POST /api/sound    - ?tune=chime|high_diff|block_found|stop&amp;muted=0</pre>
+    <div class="rail-foot">
+      <div class="wdt-line">
+        <span style="display:flex;align-items:center;gap:6px"><i class="dot" id="wdt-dot"></i><span class="mono" id="wdt-txt">WDT: HEALTHY</span></span>
+        <span class="mono" style="color:var(--muted)" id="rail-up">0h 0m</span>
       </div>
-      <div>
-        <div class="kpi-lbl" style="margin-bottom:6px">Live /api/status Payload</div>
-        <pre id="api-live-json" style="max-height:300px">Loading...</pre>
+      <div style="display:flex;gap:6px">
+        <button class="btn" style="flex:1;justify-content:center" onclick="document.body.classList.toggle('light')">Theme</button>
+        <button class="btn" style="flex:1;justify-content:center" onclick="if(confirm('Reboot Avalon Nano 3S?'))document.rebootform.submit()">Reboot</button>
       </div>
+      <button class="btn btn-danger" style="width:100%;justify-content:center" onclick="document.logoutform.submit()">Log out</button>
     </div>
-  </section>
+  </aside>
+
+  <div class="main">
+    <header class="topbar">
+      <div class="status-strip">
+        <span class="pill"><i class="dot" id="pool-dot"></i><strong id="top-pool">Connecting...</strong></span>
+        <span class="pill">Mode <strong id="top-prof">HIGH</strong></span>
+        <span class="pill">Freq <strong id="top-freq">-- MHz</strong></span>
+        <span class="pill">Core <strong id="top-mv">-- mV</strong></span>
+        <span class="pill">Eff <strong id="top-eff">-- J/TH</strong></span>
+      </div>
+      <div class="top-acts">
+        <span class="mono" style="font-size:11px;color:var(--muted)" id="top-fw">Freedom-OS-v0.5</span>
+      </div>
+    </header>
+
+    <main class="content">
+      <!-- 1. OVERVIEW -->
+      <section id="view-overview" class="g12">
+        <div class="card c7">
+          <div class="card-hd">
+            <div>
+              <span class="card-t">Hashrate Telemetry</span>
+              <div class="sub">Real-time 60s rolling average from K230 /api/status</div>
+            </div>
+            <div style="text-align:right">
+              <div class="hero-num mono" id="ov-hash">0.00<span class="hero-unit">TH/s</span></div>
+              <div class="sub mono" id="ov-shares">Acc 0 · Rej 0 · HW 0 · Ping -- ms</div>
+            </div>
+          </div>
+          <div style="height:210px;width:100%"><canvas id="hashChart" style="width:100%;height:100%"></canvas></div>
+        </div>
+
+        <div class="card c5" style="display:flex;flex-direction:column;justify-content:space-between">
+          <div class="card-hd" style="margin-bottom:6px">
+            <span class="card-t">Power &amp; Thermal Envelope</span>
+            <span class="mono" style="font-size:11px;color:var(--amber)" id="ov-pareto">Best: --</span>
+          </div>
+          <div>
+            <div class="kv-row"><span>Wall Draw / USB-PD Cap</span><strong class="mono" id="ov-pwr">0 / 141 W</strong></div>
+            <div class="meter"><i id="bar-pwr" class="amber" style="width:0%"></i></div>
+            <div class="kv-row" style="margin-top:6px"><span>ASIC Peak / Outlet</span><strong class="mono" id="ov-temp">0°C / 0°C</strong></div>
+            <div class="meter"><i id="bar-temp" style="width:0%"></i></div>
+            <div class="kv-row" style="margin-top:6px"><span>Cooling Fan (<span id="ov-fanmode">AUTO</span>)</span><strong class="mono" id="ov-fan">0% · 0 RPM</strong></div>
+            <div class="meter"><i id="bar-fan" style="width:0%"></i></div>
+          </div>
+          <div class="kv-row" style="margin-top:8px">
+            <span class="sub">Tuner State</span>
+            <span class="mono" style="font-size:11.5px" id="ov-reason">nominal</span>
+          </div>
+        </div>
+
+        <div class="card c12">
+          <div class="card-hd">
+            <div>
+              <span class="card-t">Stratum Pool Routing</span>
+              <span class="sub" id="ov-dp-desc" style="margin-left:8px">Failover</span>
+            </div>
+            <button class="btn" onclick="go('pools')">Configure Live</button>
+          </div>
+          <table>
+            <thead><tr><th>Slot</th><th>State</th><th>Endpoint</th><th>Worker</th><th>Accepted / Rejected</th></tr></thead>
+            <tbody id="ov-pool-rows"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- 2. TUNING & V/F -->
+      <section id="view-tuning" class="g12 hidden">
+        <div class="card c12">
+          <div class="card-hd">
+            <div>
+              <span class="card-t">Operating Profiles &amp; Pareto Targets</span>
+              <div class="sub">15s PLL dwell guard · automatic step-down above 141W USB-PD or 82°C</div>
+            </div>
+            <span class="pill" id="at-badge">ACTIVE</span>
+          </div>
+          <div class="prof-grid">
+            <button class="prof-btn" id="pcard-low" onclick="applyProfile('low')"><div class="prof-name"><span>Low (Eco)</span><span class="mono">68W</span></div><div class="prof-meta">~3.2 TH/s · 3200 mV</div></button>
+            <button class="prof-btn" id="pcard-medium" onclick="applyProfile('medium')"><div class="prof-name"><span>Medium</span><span class="mono">100W</span></div><div class="prof-meta">~4.7 TH/s · 3320 mV</div></button>
+            <button class="prof-btn" id="pcard-high" onclick="applyProfile('high')"><div class="prof-name"><span>High (Stock)</span><span class="mono">140W</span></div><div class="prof-meta">~6.0 TH/s · Full stock</div></button>
+            <button class="prof-btn" id="pcard-autotune" onclick="applyProfile('autotune')"><div class="prof-name"><span>Pareto Auto</span><span class="mono">ADAPT</span></div><div class="prof-meta" id="at-reason">Best J/TH tracker</div></button>
+            <button class="prof-btn" id="pcard-quiet" onclick="applyProfile('quiet')"><div class="prof-name"><span>Quiet Cap</span><span class="mono">65W</span></div><div class="prof-meta">Bedside thermal lock</div></button>
+            <button class="prof-btn" id="pcard-efficient" onclick="applyProfile('efficient')"><div class="prof-name"><span>Efficient</span><span class="mono">95W</span></div><div class="prof-meta">Min J/TH sweet spot</div></button>
+            <button class="prof-btn" id="pcard-balanced" onclick="applyProfile('balanced')"><div class="prof-name"><span>Balanced</span><span class="mono">112W</span></div><div class="prof-meta">~5.3 TH/s · Cool</div></button>
+            <button class="prof-btn" id="pcard-maxhash" onclick="applyProfile('maxhash')"><div class="prof-name"><span>MaxHash</span><span class="mono">140W</span></div><div class="prof-meta">Max clock inside PD</div></button>
+          </div>
+        </div>
+
+        <div class="card c6">
+          <div class="card-hd">
+            <span class="card-t">Direct Silicon V/F Control</span>
+            <span class="mono" style="font-size:11px;color:var(--muted)" id="pareto-best-lbl">Pareto: --</span>
+          </div>
+          <div style="display:flex;flex-direction:column;gap:12px">
+            <div>
+              <div style="display:flex;justify-content:space-between;font-size:12px"><span>Core Voltage (3200–4000 mV)</span><strong class="mono" id="vf-mv-lbl">3450 mV</strong></div>
+              <div style="display:flex;gap:8px;align-items:center;margin-top:4px">
+                <button class="btn" onclick="stepSlider('vf-mv','vf-mv-lbl',-10,' mV')">-10</button>
+                <input type="range" id="vf-mv" min="3200" max="4000" step="10" value="3450" oninput="document.getElementById('vf-mv-lbl').innerText=this.value+' mV'">
+                <button class="btn" onclick="stepSlider('vf-mv','vf-mv-lbl',10,' mV')">+10</button>
+              </div>
+            </div>
+            <div>
+              <div style="display:flex;justify-content:space-between;font-size:12px"><span>ASIC PLL Clock (300–1195 MHz)</span><strong class="mono" id="vf-mhz-lbl">890 MHz</strong></div>
+              <div style="display:flex;gap:8px;align-items:center;margin-top:4px">
+                <button class="btn" onclick="stepSlider('vf-mhz','vf-mhz-lbl',-10,' MHz')">-10</button>
+                <input type="range" id="vf-mhz" min="300" max="1195" step="5" value="890" oninput="document.getElementById('vf-mhz-lbl').innerText=this.value+' MHz'">
+                <button class="btn" onclick="stepSlider('vf-mhz','vf-mhz-lbl',10,' MHz')">+10</button>
+              </div>
+            </div>
+            <div style="display:flex;gap:8px;margin-top:4px">
+              <button class="btn btn-amber" style="flex:1;justify-content:center" onclick="applyVF()">Apply Custom V/F</button>
+              <button class="btn" onclick="applyProfile('pareto')">Reset to Pareto Auto</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="card c6">
+          <div class="card-hd">
+            <span class="card-t">Fan Duty Override</span>
+            <span class="pill" id="fan-mode-badge">AUTO PID</span>
+          </div>
+          <p class="sub" style="margin:0 0 12px">Emergency thermal interlock forces 100% fan automatically whenever ASIC &ge; 83°C or Outlet &ge; 86°C.</p>
+          <div>
+            <div style="display:flex;justify-content:space-between;font-size:12px"><span>Manual PWM Duty (15–100%)</span><strong class="mono" id="fan-pct-lbl">60%</strong></div>
+            <input type="range" id="fan-pct" min="15" max="100" value="60" oninput="document.getElementById('fan-pct-lbl').innerText=this.value+'%'">
+          </div>
+          <div style="display:flex;gap:8px;margin-top:14px">
+            <button class="btn btn-amber" style="flex:1;justify-content:center" onclick="applyFan(document.getElementById('fan-pct').value)">Lock Fixed Duty</button>
+            <button class="btn" style="flex:1;justify-content:center" onclick="applyFan(-1)">Restore Auto PID</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- 3. POOLS & SPLIT -->
+      <section id="view-pools" class="g12 hidden">
+        <div class="card c5" style="display:flex;flex-direction:column;gap:12px">
+          <div class="card-hd" style="margin-bottom:0">
+            <span class="card-t">Multiplexer Strategy</span>
+            <label style="font-size:12px"><input type="checkbox" id="dp-en" onchange="updateRatio()"> Enable Split</label>
+          </div>
+          <div class="seg">
+            <button id="dp-btn-split" class="active" onclick="setDpMode('split')">Split Hashrate</button>
+            <button id="dp-btn-failover" onclick="setDpMode('failover')">Failover Backup</button>
+          </div>
+          <div id="dp-wrap">
+            <div style="display:flex;justify-content:space-between;font-size:12px"><span>Pool 1 / Pool 2 Allocation</span><strong class="mono" id="dp-ratio-lbl">70% / 30%</strong></div>
+            <input type="range" id="dp-ratio" min="5" max="95" value="70" oninput="updateRatio()">
+          </div>
+          <button class="btn" style="justify-content:center" onclick="saveDualPool()">Apply Strategy</button>
+
+          <div style="border-top:1px solid var(--line);padding-top:12px">
+            <label class="card-t" style="display:block;margin-bottom:6px">Quick Preset (Fills Pool 1)</label>
+            <select class="field" onchange="if(this.value){document.getElementById('inp-p1').value=this.value;toast('Loaded preset into Pool 1');}">
+              <option value="">Select pool preset...</option>
+              <option value="stratum+tcp://pool.ixtech.xyz:3333">IxTech Pool (pool.ixtech.xyz:3333)</option>
+              <option value="stratum+tcp://public-pool.io:21496">Public Pool Solo (public-pool.io:21496)</option>
+              <option value="stratum+tcp://solo.ckpool.org:3333">CKPool Solo (solo.ckpool.org:3333)</option>
+              <option value="stratum+tcp://mine.ocean.xyz:3334">OCEAN (mine.ocean.xyz:3334)</option>
+              <option value="stratum+tcp://stratum.braiins.com:3333">Braiins Pool (stratum.braiins.com:3333)</option>
+              <option value="stratum+tcp://btc.f2pool.com:3333">F2Pool (btc.f2pool.com:3333)</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="card c7" style="display:flex;flex-direction:column;gap:10px">
+          <div class="card-hd" style="margin-bottom:2px">
+            <span class="card-t">3-Slot Live Pool Editor</span>
+            <span class="sub">Persists cgminer.conf &amp; rebinds sockets live</span>
+          </div>
+          <div style="display:grid;gap:8px">
+            <div><span class="sub">Pool 1 (Primary)</span><input class="field" id="inp-p1" placeholder="stratum+tcp://solo.ckpool.org:3333"></div>
+            <div style="display:grid;grid-template-columns:2fr 1fr;gap:8px"><input class="field" id="inp-w1" placeholder="Worker 1"><input class="field" type="password" id="inp-pw1" value="x" placeholder="Pass"></div>
+            <div><span class="sub">Pool 2 (Failover / Split)</span><input class="field" id="inp-p2" placeholder="stratum+tcp://..."></div>
+            <div style="display:grid;grid-template-columns:2fr 1fr;gap:8px"><input class="field" id="inp-w2" placeholder="Worker 2"><input class="field" type="password" id="inp-pw2" value="x" placeholder="Pass"></div>
+            <div><span class="sub">Pool 3 (Emergency Backup)</span><input class="field" id="inp-p3" placeholder="stratum+tcp://..."></div>
+            <div style="display:grid;grid-template-columns:2fr 1fr;gap:8px"><input class="field" id="inp-w3" placeholder="Worker 3"><input class="field" type="password" id="inp-pw3" value="x" placeholder="Pass"></div>
+          </div>
+          <button class="btn btn-amber" style="justify-content:center;margin-top:4px" onclick="saveLivePools()">Save &amp; Switch Pools Live (No Reboot)</button>
+        </div>
+      </section>
+
+      <!-- 4. SILICON ARRAY -->
+      <section id="view-asics" class="card hidden">
+        <div class="card-hd">
+          <div>
+            <span class="card-t">A3197S 12-ASIC Chain Telemetry</span>
+            <div class="sub">Individual die temperatures, core voltages, and PLL frequencies</div>
+          </div>
+          <span class="pill" id="asic-summary">Inlet --°C · Outlet --°C</span>
+        </div>
+        <div class="asic-grid" id="asic-grid"></div>
+      </section>
+
+      <!-- 5. PERIPHERALS -->
+      <section id="view-hw" class="g12 hidden">
+        <div class="card c6" style="display:flex;flex-direction:column;gap:12px">
+          <div class="card-hd" style="margin-bottom:0">
+            <span class="card-t">WS2812 9-LED Strip (GPIO 34)</span>
+            <label style="font-size:12px"><input type="checkbox" id="led-en" checked onchange="syncLed()"> Enabled</label>
+          </div>
+          <div class="led-pcb" id="led-strip"></div>
+          <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px">
+            <button class="btn" id="lmode-breathe" onclick="pickLed('breathe')">Breathe</button>
+            <button class="btn" id="lmode-share_pulse" onclick="pickLed('share_pulse')">Share Pulse</button>
+            <button class="btn" id="lmode-cylon" onclick="pickLed('cylon')">Cylon</button>
+            <button class="btn" id="lmode-static" onclick="pickLed('static')">Static</button>
+            <button class="btn" id="lmode-rainbow" onclick="pickLed('rainbow')">Rainbow</button>
+            <button class="btn" id="lmode-status_sync" onclick="pickLed('status_sync')">Status Sync</button>
+            <button class="btn" id="lmode-christmas" onclick="pickLed('christmas')">Christmas</button>
+            <button class="btn" id="lmode-halloween" onclick="pickLed('halloween')">Halloween</button>
+            <button class="btn" id="lmode-off" onclick="pickLed('off')">Off</button>
+          </div>
+          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+            <button class="sw" style="background:#e89217" onclick="pickColor('#e89217')"></button>
+            <button class="sw" style="background:#22c55e" onclick="pickColor('#22c55e')"></button>
+            <button class="sw" style="background:#38bdf8" onclick="pickColor('#38bdf8')"></button>
+            <button class="sw" style="background:#ef4444" onclick="pickColor('#ef4444')"></button>
+            <button class="sw" style="background:#f8fafc" onclick="pickColor('#f8fafc')"></button>
+            <input type="color" id="led-picker" value="#e89217" onchange="pickColor(this.value)" style="width:32px;height:26px;border:0;background:none;cursor:pointer;padding:0">
+            <input class="field" id="led-hex" value="#e89217" maxlength="7" onchange="pickColor(this.value)" style="width:86px">
+          </div>
+          <div>
+            <div style="display:flex;justify-content:space-between;font-size:12px"><span>Brightness</span><strong class="mono" id="led-br-lbl">75%</strong></div>
+            <input type="range" id="led-br" min="0" max="100" value="75" oninput="document.getElementById('led-br-lbl').innerText=this.value+'%';syncLed()">
+          </div>
+          <button class="btn btn-amber" style="justify-content:center" onclick="applyLed()">Apply LED Settings</button>
+
+          <div style="border-top:1px solid var(--line);padding-top:12px;display:flex;flex-direction:column;gap:8px">
+            <div style="display:flex;justify-content:space-between;align-items:center">
+              <span class="card-t">Piezo Buzzer (/dev/input/event1)</span>
+              <label style="font-size:11.5px"><input type="checkbox" id="snd-mute" onchange="saveSound()"> Mute</label>
+            </div>
+            <div style="display:flex;gap:14px;font-size:12px">
+              <label><input type="checkbox" id="snd-share" onchange="saveSound()"> Share chime</label>
+              <label><input type="checkbox" id="snd-block" checked onchange="saveSound()"> Block fanfare</label>
+            </div>
+            <div style="display:flex;gap:6px;flex-wrap:wrap">
+              <button class="btn" onclick="playTune('chime')">Test Chime</button>
+              <button class="btn" onclick="playTune('high_diff')">High Diff</button>
+              <button class="btn" onclick="playTune('block_found')">Block Fanfare</button>
+              <button class="btn btn-danger" onclick="playTune('stop')">Stop</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="card c6" style="display:flex;flex-direction:column;gap:12px">
+          <div class="card-hd" style="margin-bottom:0">
+            <span class="card-t">ST7789 240x240 SPI Display</span>
+            <label style="font-size:12px"><input type="checkbox" id="disp-en" checked onchange="drawLcd()"> Enabled</label>
+          </div>
+          <div class="seg">
+            <button id="dscr-0" class="active" onclick="pickScreen(0)">Telemetry</button>
+            <button id="dscr-1" onclick="pickScreen(1)">BTC Clock</button>
+            <button id="dscr-2" onclick="pickScreen(2)">Pools</button>
+            <button id="dscr-3" onclick="pickScreen(3)">Access QR</button>
+          </div>
+          <div style="display:flex;gap:14px;align-items:center">
+            <div style="flex:1">
+              <div style="display:flex;justify-content:space-between;font-size:12px"><span>Backlight</span><strong class="mono" id="disp-br-lbl">85%</strong></div>
+              <input type="range" id="disp-br" min="0" max="100" value="85" oninput="document.getElementById('disp-br-lbl').innerText=this.value+'%'">
+            </div>
+            <label style="font-size:12px;white-space:nowrap"><input type="checkbox" id="disp-rot"> Auto-Rotate</label>
+          </div>
+          <div style="text-align:center;margin:4px 0">
+            <div class="bezel"><canvas id="lcdCanvas" width="240" height="240" style="width:240px;height:240px;display:block;border-radius:4px"></canvas></div>
+          </div>
+          <button class="btn btn-amber" style="justify-content:center" onclick="applyDisplay()">Apply Display Settings</button>
+        </div>
+      </section>
+
+      <!-- 6. REST API -->
+      <section id="view-api" class="g12 hidden">
+        <div class="card c5">
+          <div class="card-hd"><span class="card-t">HTTP Endpoints (Port 80)</span></div>
+          <table>
+            <tbody>
+              <tr><td class="mono">GET /api/status</td><td class="sub">Full JSON telemetry, V/F, Pareto, pools, WDT</td></tr>
+              <tr><td class="mono">GET /metrics</td><td class="sub">Prometheus text exporter</td></tr>
+              <tr><td class="mono">POST /api/profile</td><td class="sub">?name=low|medium|high|autotune|quiet|efficient|balanced|maxhash|pareto</td></tr>
+              <tr><td class="mono">POST /api/vf</td><td class="sub">?mv=3200..4000&amp;mhz=300..1195</td></tr>
+              <tr><td class="mono">POST /api/fan</td><td class="sub">?pct=-1|15..100</td></tr>
+              <tr><td class="mono">POST /api/pools</td><td class="sub">Form u0,w0,p0..u2,w2,p2 (hot-reload)</td></tr>
+              <tr><td class="mono">POST /api/dualpool</td><td class="sub">?enabled=1&amp;mode=split|failover&amp;ratio=70</td></tr>
+              <tr><td class="mono">POST /api/led</td><td class="sub">?enabled=1&amp;mode=...&amp;color=hex&amp;brightness=0..100</td></tr>
+              <tr><td class="mono">POST /api/display</td><td class="sub">?enabled=1&amp;screen=0..3&amp;brightness=0..100</td></tr>
+              <tr><td class="mono">POST /api/sound</td><td class="sub">?tune=chime|high_diff|block_found|stop&amp;muted=0</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="card c7">
+          <div class="card-hd">
+            <span class="card-t">Live /api/status Response</span>
+            <button class="btn" onclick="navigator.clipboard&&navigator.clipboard.writeText(document.getElementById('api-json').innerText).then(()=>toast('Copied JSON'))">Copy JSON</button>
+          </div>
+          <pre id="api-json" style="max-height:360px">Loading...</pre>
+        </div>
+      </section>
+    </main>
+  </div>
 </div>
 
 <form name="logoutform" action="logout.cgi" method="post" style="display:none"></form>
 <form name="rebootform" action="reboot.cgi" method="post" style="display:none"></form>
-<div id="toast">Updated!</div>
+<div class="toast" id="toast">Saved</div>
 
 <script>
-let ledMode='breathe',ledColor='#F7931A',dpMode='failover',dispScreen=0,controlsHydrated=false,liveData=null;
-let hashHistory=Array(60).fill(6.0);
-const allProfiles=['low','medium','high','autotune','quiet','efficient','balanced','maxhash'];
-const allLedModes=['breathe','share_pulse','cylon','static','rainbow','status_sync','christmas','halloween','off'];
+const tabs=['overview','tuning','pools','asics','hw','api'];
+const profs=['low','medium','high','autotune','quiet','efficient','balanced','maxhash'];
+const ledModes=['breathe','share_pulse','cylon','static','rainbow','status_sync','christmas','halloween','off'];
+let ledMode='breathe',ledColor='#e89217',dpMode='failover',dispScreen=0,hydrated=false,live=null;
+let hist=Array(60).fill(0);
 
-function toast(m){const t=document.getElementById('toast');t.innerText=m;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),2400);}
-function switchTab(id){
-  ['dashboard','tuning','pools','asics','hardware','api'].forEach(t=>{
-    document.getElementById('view-'+t).classList.toggle('hidden',t!==id);
-    document.getElementById('tab-'+t).classList.toggle('active',t===id);
+function toast(m){const t=document.getElementById('toast');t.innerText=m;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),2200);}
+function go(id){
+  tabs.forEach(x=>{
+    document.getElementById('view-'+x).classList.toggle('hidden',x!==id);
+    document.getElementById('tab-'+x).classList.toggle('active',x===id);
   });
-  if(id==='dashboard')setTimeout(drawHashChart,50);
-  if(id==='hardware')setTimeout(drawLcd,50);
+  if(id==='overview')setTimeout(drawChart,40);
+  if(id==='hw')setTimeout(drawLcd,40);
+}
+window.addEventListener('keydown',e=>{
+  if(e.target.tagName==='INPUT'||e.target.tagName==='SELECT')return;
+  const n=+e.key;if(n>=1&&n<=6)go(tabs[n-1]);
+});
+function stepSlider(id,lbl,delta,unit){
+  const el=document.getElementById(id);
+  const v=Math.min(+el.max,Math.max(+el.min,+el.value+delta));
+  el.value=v;document.getElementById(lbl).innerText=v+unit;
 }
 
-function buildLedStrip(){
-  const s=document.getElementById('led-strip');if(!s)return;
-  s.innerHTML='';
-  for(let i=0;i<9;i++){const d=document.createElement('div');d.className='led-px';d.id='lpx-'+i;s.appendChild(d);}
-}
-function syncLedPreview(){
-  const en=document.getElementById('led-en').checked,br=document.getElementById('led-br').value;
-  const rb=['#ef4444','#f97316','#facc15','#10b981','#06b6d4','#3b82f6','#6366f1','#a855f7','#ec4899'];
+function initStrip(){const s=document.getElementById('led-strip');s.innerHTML='';for(let i=0;i<9;i++){const d=document.createElement('div');d.className='led-px';d.id='lpx-'+i;s.appendChild(d);}}
+function syncLed(){
+  const en=document.getElementById('led-en').checked,br=+document.getElementById('led-br').value;
+  const rb=['#ef4444','#f97316','#eab308','#22c55e','#06b6d4','#3b82f6','#6366f1','#a855f7','#ec4899'];
   for(let i=0;i<9;i++){
-    const px=document.getElementById('lpx-'+i);if(!px)continue;
-    if(!en||ledMode==='off'){px.style.background='#1e293b';px.style.boxShadow='none';continue;}
+    const p=document.getElementById('lpx-'+i);if(!p)continue;
+    if(!en||ledMode==='off'){p.style.background='#181b22';p.style.boxShadow='none';continue;}
     let c=ledColor;
     if(ledMode==='rainbow')c=rb[i];
-    else if(ledMode==='christmas')c=(i%2===0?'#10B981':'#EF4444');
-    else if(ledMode==='halloween')c=(i%2===0?'#F97316':'#9333EA');
-    else if(ledMode==='status_sync')c='#10B981';
-    else if(ledMode==='cylon')c=(i===4?'#EF4444':'#450a0a');
-    px.style.background=c;
-    px.style.boxShadow='0 0 '+Math.max(4,Math.round(br*0.14))+'px '+c;
+    else if(ledMode==='christmas')c=(i%2?'#ef4444':'#22c55e');
+    else if(ledMode==='halloween')c=(i%2?'#a855f7':'#f97316');
+    else if(ledMode==='status_sync')c='#22c55e';
+    else if(ledMode==='cylon')c=(i===4?'#ef4444':'#3f1111');
+    p.style.background=c;p.style.opacity=Math.max(.2,br/100);
+    p.style.boxShadow='0 0 '+Math.max(3,Math.round(br*.12))+'px '+c;
   }
 }
-function pickLedMode(m){
-  ledMode=m;
-  allLedModes.forEach(x=>{const b=document.getElementById('lmode-'+x);if(b)b.className='mode-btn'+(x===m?' active':'');});
-  syncLedPreview();
-}
-function pickLedColor(c){ledColor=c;document.getElementById('led-picker').value=c;document.getElementById('led-hex').value=c;syncLedPreview();}
+function pickLed(m){ledMode=m;ledModes.forEach(x=>{const b=document.getElementById('lmode-'+x);if(b)b.style.borderColor=(x===m?'var(--amber)':'');});syncLed();}
+function pickColor(c){ledColor=c;document.getElementById('led-picker').value=c;document.getElementById('led-hex').value=c;syncLed();}
 function applyLed(){
   const en=document.getElementById('led-en').checked?1:0,br=document.getElementById('led-br').value,hex=ledColor.replace('#','');
-  fetch('/api/led?enabled='+en+'&mode='+ledMode+'&color='+hex+'&brightness='+br,{method:'POST'})
-    .then(r=>{if(!r.ok)throw 0;return r.json();}).then(()=>toast('WS2812 LED updated')).catch(()=>toast('LED update error'));
+  fetch(`/api/led?enabled=${en}&mode=${ledMode}&color=${hex}&brightness=${br}`,{method:'POST'}).then(r=>r.ok?toast('LED updated'):toast('LED error'));
 }
-
-function pickDispScreen(s){
-  dispScreen=s;
-  for(let i=0;i<4;i++){const b=document.getElementById('dscr-'+i);if(b)b.className='mode-btn'+(i===s?' active-cyan':'');}
-  drawLcd();
-}
+function pickScreen(s){dispScreen=s;for(let i=0;i<4;i++)document.getElementById('dscr-'+i).classList.toggle('active',i===s);drawLcd();}
 function applyDisplay(){
   const en=document.getElementById('disp-en').checked?1:0,br=document.getElementById('disp-br').value,rot=document.getElementById('disp-rot').checked?1:0;
-  fetch('/api/display?enabled='+en+'&screen='+dispScreen+'&brightness='+br+'&auto_rotate='+rot,{method:'POST'})
-    .then(r=>{if(!r.ok)throw 0;return r.json();}).then(()=>toast('ST7789 Display updated')).catch(()=>toast('Display update error'));
+  fetch(`/api/display?enabled=${en}&screen=${dispScreen}&brightness=${br}&auto_rotate=${rot}`,{method:'POST'}).then(r=>r.ok?toast('Display updated'):toast('Display error'));
 }
-
 function applyProfile(p){
-  allProfiles.forEach(k=>{const el=document.getElementById('pcard-'+k);if(el)el.classList.toggle('selected',k===p);});
-  fetch('/api/profile?name='+p,{method:'POST'})
-    .then(r=>{if(!r.ok)throw 0;return r.json();}).then(()=>toast('Profile set: '+p.toUpperCase())).catch(()=>toast('Failed to set Profile'));
+  profs.forEach(k=>{const el=document.getElementById('pcard-'+k);if(el)el.classList.toggle('sel',k===p);});
+  fetch('/api/profile?name='+p,{method:'POST'}).then(r=>r.ok?toast('Profile -> '+p.toUpperCase()):toast('Profile error'));
 }
 function applyVF(){
   const mv=document.getElementById('vf-mv').value,mhz=document.getElementById('vf-mhz').value;
-  fetch('/api/vf?mv='+mv+'&mhz='+mhz,{method:'POST'})
-    .then(r=>{if(!r.ok)throw 0;return r.json();}).then(()=>toast('Direct V/F applied: '+mv+'mV @ '+mhz+'MHz')).catch(()=>toast('V/F rejected'));
+  fetch(`/api/vf?mv=${mv}&mhz=${mhz}`,{method:'POST'}).then(r=>r.ok?toast(`V/F -> ${mv}mV / ${mhz}MHz`):toast('V/F rejected'));
 }
 function applyFan(pct){
-  fetch('/api/fan?pct='+pct,{method:'POST'})
-    .then(r=>{if(!r.ok)throw 0;return r.json();}).then(()=>toast(pct<0?'Fan set to AUTO PID':'Fan locked at '+pct+'%')).catch(()=>toast('Fan update failed'));
+  fetch('/api/fan?pct='+pct,{method:'POST'}).then(r=>r.ok?toast(pct<0?'Fan -> AUTO PID':'Fan locked '+pct+'%'):toast('Fan error'));
 }
-
-function applyPoolPreset(url){if(url){document.getElementById('inp-p1').value=url;toast('Filled Pool 1 URL');}}
 function setDpMode(m){
   dpMode=m;
-  document.getElementById('dp-btn-split').className='mode-btn'+(m==='split'?' active':'');
-  document.getElementById('dp-btn-failover').className='mode-btn'+(m==='failover'?' active':'');
-  document.getElementById('dp-slider-wrap').style.display=(m==='split'?'block':'none');
+  document.getElementById('dp-btn-split').classList.toggle('active',m==='split');
+  document.getElementById('dp-btn-failover').classList.toggle('active',m==='failover');
+  document.getElementById('dp-wrap').style.display=(m==='split'?'block':'none');
 }
-function updateRatioLabel(){const r=document.getElementById('dp-ratio').value;document.getElementById('dp-ratio-lbl').innerText=r+'% / '+(100-r)+'%';}
+function updateRatio(){const r=document.getElementById('dp-ratio').value;document.getElementById('dp-ratio-lbl').innerText=r+'% / '+(100-r)+'%';}
 function saveDualPool(){
   const en=document.getElementById('dp-en').checked?1:0,r=document.getElementById('dp-ratio').value;
-  fetch('/api/dualpool?enabled='+en+'&mode='+dpMode+'&ratio='+r,{method:'POST'})
-    .then(r=>{if(!r.ok)throw 0;return r.json();}).then(()=>toast('Dual-Pool updated')).catch(()=>toast('Dual-Pool error'));
+  fetch(`/api/dualpool?enabled=${en}&mode=${dpMode}&ratio=${r}`,{method:'POST'}).then(r=>r.ok?toast('Multiplexer saved'):toast('Pool strategy error'));
 }
 function saveLivePools(){
   const body=new URLSearchParams({
@@ -504,152 +527,146 @@ function saveLivePools(){
     u1:document.getElementById('inp-p2').value,w1:document.getElementById('inp-w2').value,p1:document.getElementById('inp-pw2').value||'x',
     u2:document.getElementById('inp-p3').value,w2:document.getElementById('inp-w3').value,p2:document.getElementById('inp-pw3').value||'x'
   });
-  fetch('/api/pools',{method:'POST',body:body})
-    .then(r=>{if(!r.ok)throw 0;return r.json();}).then(()=>toast('Pools hot-reloaded! No reboot needed.')).catch(()=>toast('Pool 1 URL + Worker required'));
+  fetch('/api/pools',{method:'POST',body}).then(r=>r.ok?toast('Pools switched live (no reboot)'):toast('Pool 1 URL + worker required'));
 }
 function playTune(t){fetch('/api/sound?tune='+t,{method:'POST'}).then(()=>toast('Audio: '+t)).catch(()=>{});}
-function saveSoundCfg(){
+function saveSound(){
   const m=document.getElementById('snd-mute').checked?1:0,s=document.getElementById('snd-share').checked?1:0,b=document.getElementById('snd-block').checked?1:0;
-  fetch('/api/sound?muted='+m+'&on_share='+s+'&on_block='+b,{method:'POST'}).then(()=>toast('Sound preferences saved')).catch(()=>{});
+  fetch(`/api/sound?muted=${m}&on_share=${s}&on_block=${b}`,{method:'POST'}).then(()=>toast('Audio config saved')).catch(()=>{});
 }
 
-function drawHashChart(){
+function drawChart(){
   const c=document.getElementById('hashChart');if(!c||!c.parentElement)return;
-  c.width=c.parentElement.clientWidth;c.height=c.parentElement.clientHeight;
-  const ctx=c.getContext('2d'),w=c.width,h=c.height;
-  ctx.clearRect(0,0,w,h);
-  ctx.strokeStyle='rgba(148,163,184,0.12)';
-  for(let i=1;i<4;i++){ctx.beginPath();ctx.moveTo(0,h*i/4);ctx.lineTo(w,h*i/4);ctx.stroke();}
-  const maxV=Math.max(6.5,...hashHistory),minV=Math.max(0,Math.min(...hashHistory)-0.5),rng=Math.max(0.5,maxV-minV),step=w/(hashHistory.length-1);
+  const dpr=window.devicePixelRatio||1,w=c.parentElement.clientWidth,h=c.parentElement.clientHeight;
+  if(!w||!h)return;
+  c.width=w*dpr;c.height=h*dpr;
+  const ctx=c.getContext('2d');ctx.scale(dpr,dpr);ctx.clearRect(0,0,w,h);
+  const maxV=Math.max(6.8,...hist),minV=Math.max(0,Math.min(...hist.filter(x=>x>0)||[0])-0.5),rng=Math.max(0.6,maxV-minV);
+  ctx.font='10px Consolas,monospace';ctx.fillStyle='#545b6b';
+  for(let i=0;i<=3;i++){
+    const y=10+(h-24)*(i/3),val=(maxV-rng*(i/3)).toFixed(1);
+    ctx.strokeStyle='rgba(136,144,160,.14)';ctx.beginPath();ctx.moveTo(34,y);ctx.lineTo(w,y);ctx.stroke();
+    ctx.fillText(val,2,y+3);
+  }
+  const gw=w-40,step=gw/(hist.length-1);
   ctx.beginPath();
-  hashHistory.forEach((v,i)=>{const y=h-((v-minV)/rng)*(h-14)-7;if(i===0)ctx.moveTo(0,y);else ctx.lineTo(i*step,y);});
-  ctx.strokeStyle='#10b981';ctx.lineWidth=2.5;ctx.stroke();
+  hist.forEach((v,i)=>{const x=36+i*step,y=10+(h-24)*(1-(v-minV)/rng);if(i===0)ctx.moveTo(x,y);else ctx.lineTo(x,y);});
+  ctx.strokeStyle='#e89217';ctx.lineWidth=1.8;ctx.stroke();
+  ctx.lineTo(36+gw,h-14);ctx.lineTo(36,h-14);ctx.closePath();
+  ctx.fillStyle='rgba(232,146,23,.09)';ctx.fill();
 }
 
 function drawLcd(){
   const c=document.getElementById('lcdCanvas');if(!c)return;
   const ctx=c.getContext('2d');
-  if(!document.getElementById('disp-en').checked){ctx.fillStyle='#030712';ctx.fillRect(0,0,240,240);return;}
-  ctx.fillStyle='#0F172A';ctx.fillRect(0,0,240,240);ctx.fillStyle='#1E293B';ctx.fillRect(0,0,240,24);
-  const hr=(liveData?liveData.hashrate_ths:6.02).toFixed(2),pwr=liveData?liveData.power_w:133,tmp=liveData?liveData.temperature_c:55,fan=liveData?liveData.fan_pct:40;
+  if(!document.getElementById('disp-en').checked){ctx.fillStyle='#050608';ctx.fillRect(0,0,240,240);return;}
+  ctx.fillStyle='#0c0d10';ctx.fillRect(0,0,240,240);ctx.fillStyle='#161920';ctx.fillRect(0,0,240,24);
+  const hr=(live?live.hashrate_ths:6.02).toFixed(2),pwr=live?live.power_w:133,tmp=live?live.temperature_c:58,fan=live?live.fan_pct:42;
   if(dispScreen===0){
-    ctx.fillStyle='#F7931A';ctx.font='bold 11px monospace';ctx.fillText('FREEDOM OS v0.5',8,16);
-    ctx.fillStyle='#00F0FF';ctx.fillText('['+(liveData?liveData.profile.toUpperCase():'HIGH')+']',165,16);
-    ctx.fillStyle='#10B981';ctx.font='bold 24px monospace';ctx.fillText(hr+' TH/s',16,74);
-    ctx.fillStyle='#94A3B8';ctx.font='10px monospace';ctx.fillText('TEMP:'+tmp+'C  FAN:'+fan+'%  PWR:'+pwr+'W',12,135);
-    ctx.fillStyle='#FFFFFF';ctx.fillText('Acc:'+(liveData?liveData.shares_accepted:0)+' Rej:'+(liveData?liveData.shares_rejected:0),14,190);
+    ctx.fillStyle='#e89217';ctx.font='bold 11px monospace';ctx.fillText('FREEDOM OS v0.5',8,16);
+    ctx.fillStyle='#eceef2';ctx.fillText((live?live.profile.toUpperCase():'HIGH'),172,16);
+    ctx.fillStyle='#22c55e';ctx.font='bold 24px monospace';ctx.fillText(hr+' TH/s',14,76);
+    ctx.fillStyle='#8890a0';ctx.font='10px monospace';ctx.fillText('DIE:'+tmp+'C  FAN:'+fan+'%  PWR:'+pwr+'W',12,138);
+    ctx.fillStyle='#eceef2';ctx.fillText('ACC:'+(live?live.shares_accepted:0)+'  REJ:'+(live?live.shares_rejected:0),14,190);
   }else if(dispScreen===1){
-    ctx.fillStyle='#F7931A';ctx.font='bold 11px monospace';ctx.fillText('BITCOIN CLOCK',8,16);
-    ctx.fillStyle='#F7931A';ctx.font='bold 22px monospace';ctx.fillText('#892,450',18,80);
-    ctx.fillStyle='#00F0FF';ctx.font='10px monospace';ctx.fillText('Halving Epoch Progress: 50.2%',16,130);
-    ctx.fillStyle='#F7931A';ctx.fillRect(16,145,105,12);
+    ctx.fillStyle='#e89217';ctx.font='bold 11px monospace';ctx.fillText('BITCOIN CLOCK',8,16);
+    ctx.fillStyle='#eceef2';ctx.font='bold 22px monospace';ctx.fillText('#892,450',18,86);
   }else if(dispScreen===2){
-    ctx.fillStyle='#00F0FF';ctx.font='bold 11px monospace';ctx.fillText('MULTI-POOL STATUS',8,16);
-    const r=liveData?liveData.dual_pool.ratio_pct:70;
-    ctx.fillStyle='#FFFFFF';ctx.font='10px monospace';ctx.fillText('Split: '+r+'% A / '+(100-r)+'% B',14,48);
-    ctx.fillStyle='#00F0FF';ctx.fillRect(14,56,212*(r/100),10);
-    ctx.fillStyle='#F59E0B';ctx.fillRect(14+212*(r/100),56,212*((100-r)/100),10);
-    ctx.fillStyle='#10B981';ctx.fillText('P1 Shares: '+(liveData?liveData.dual_pool.primary.shares_accepted:0),14,105);
-    ctx.fillStyle='#F59E0B';ctx.fillText('P2 Shares: '+(liveData?liveData.dual_pool.secondary.shares_accepted:0),14,155);
+    ctx.fillStyle='#e89217';ctx.font='bold 11px monospace';ctx.fillText('POOL SPLIT',8,16);
+    ctx.fillStyle='#22c55e';ctx.fillText('P1: '+(live?live.dual_pool.primary.shares_accepted:0)+' sh',14,90);
+    ctx.fillStyle='#8890a0';ctx.fillText('P2: '+(live?live.dual_pool.secondary.shares_accepted:0)+' sh',14,132);
   }else{
-    ctx.fillStyle='#10B981';ctx.font='bold 11px monospace';ctx.fillText('FREEDOM OS ACCESS',8,16);
-    ctx.fillStyle='#FFFFFF';ctx.fillRect(75,40,90,90);
-    ctx.fillStyle='#000000';ctx.fillRect(82,47,20,20);ctx.fillRect(138,47,20,20);ctx.fillRect(82,103,20,20);
-    ctx.fillStyle='#00F0FF';ctx.font='10px monospace';ctx.fillText('http://'+location.host,16,175);
+    ctx.fillStyle='#22c55e';ctx.font='bold 11px monospace';ctx.fillText('WEB CONSOLE',8,16);
+    ctx.fillStyle='#eceef2';ctx.fillRect(75,44,90,90);
+    ctx.fillStyle='#0c0d10';ctx.fillRect(83,52,20,20);ctx.fillRect(137,52,20,20);ctx.fillRect(83,106,20,20);
+    ctx.fillStyle='#8890a0';ctx.font='10px monospace';ctx.fillText(location.host,16,178);
   }
 }
 
-function renderAsics(list){
+function renderAsics(list,inlet,outlet){
   const g=document.getElementById('asic-grid');if(!g)return;
   g.innerHTML='';
-  const arr=(list&&list.length)?list:Array.from({length:12},(_,i)=>({id:i+1,temp:55,mv:3450,mhz:890}));
+  document.getElementById('asic-summary').innerText=`Inlet ${inlet??'--'}°C · Outlet ${outlet??'--'}°C`;
+  const arr=(list&&list.length)?list:Array.from({length:12},(_,i)=>({id:i+1,temp:56,mv:3450,mhz:890}));
   arr.forEach(c=>{
-    const col=c.temp>=80?'var(--red)':(c.temp>=70?'var(--amber)':'var(--accent)');
-    const d=document.createElement('div');d.className='chip';
-    d.innerHTML=`<div style="font-size:10px;color:var(--muted)">ASIC #${c.id<10?'0'+c.id:c.id}</div><div style="font-size:18px;font-weight:900;color:${col};margin:4px 0">${c.temp}&deg;C</div><div style="font-size:10px;color:var(--muted)">${c.mhz} MHz</div>`;
+    const col=c.temp>=80?'var(--red)':(c.temp>=70?'var(--warn)':'var(--green)');
+    const d=document.createElement('div');d.className='asic-cell';
+    d.innerHTML=`<div style="display:flex;justify-content:space-between;font-size:10.5px;color:var(--muted)" class="mono"><span>#${c.id<10?'0'+c.id:c.id}</span><span>${c.mhz}M</span></div><div class="mono" style="font-size:19px;font-weight:700;color:${col};margin:6px 0">${c.temp}°C</div><div class="meter"><i style="width:${Math.min(100,c.temp)}%;background:${col}"></i></div>`;
     g.appendChild(d);
   });
 }
 
+function renderPoolTable(dp){
+  const tb=document.getElementById('ov-pool-rows');if(!tb)return;
+  const rows=[['P1 (Primary)',dp.primary],['P2 (Backup / B)',dp.secondary],['P3 (Backup C)',dp.tertiary]].filter(r=>r[1]);
+  tb.innerHTML=rows.map(([lbl,p])=>{
+    const on=p.status==='mining';
+    return `<tr><td class="mono">${lbl}</td><td><span style="display:inline-flex;align-items:center;gap:6px" class="mono"><i class="dot ${on?'':'warn'}"></i>${(p.status||'offline').toUpperCase()}</span></td><td class="mono" style="word-break:break-all">${p.url||'--'}</td><td class="mono">${p.worker||'--'}</td><td class="mono">${p.shares_accepted} / ${p.shares_rejected}</td></tr>`;
+  }).join('');
+}
+
 function poll(){
   fetch('/api/status').then(r=>r.json()).then(d=>{
-    liveData=d;
-    document.getElementById('nav-sub').innerText=`12x 4nm ASICs \u2022 ${d.power_w}W \u2022 ${d.efficiency_j_th.toFixed(1)} J/TH \u2022 ${d.frequency_mhz||0} MHz \u2022 ${d.firmware||'v0.5'}`;
-    document.getElementById('kpi-hash').innerHTML=`${d.hashrate_ths.toFixed(2)} <span style="font-size:13px;color:var(--muted)">TH/s</span>`;
-    document.getElementById('kpi-prof').innerText=`Profile: ${d.profile.toUpperCase()} \u2022 Ping: ${d.ping_ms} ms`;
-    document.getElementById('kpi-pwr').innerHTML=`${d.power_w} <span style="font-size:13px;color:var(--muted)">W</span>`;
-    const best=(d.pareto&&d.pareto.best_j_th>0)?d.pareto.best_j_th.toFixed(1)+' J/TH':'--';
-    document.getElementById('kpi-eff').innerText=`Eff: ${d.efficiency_j_th.toFixed(1)} J/TH \u2022 Best: ${best}`;
-    document.getElementById('kpi-temp').innerText=`${d.temperature_c}\u00B0C`;
-    document.getElementById('kpi-fan').innerText=`Fan: ${d.fan_pct}% (${d.fan_rpm} RPM) \u2022 Vout: ${d.voltage_mv} mV`;
-    document.getElementById('kpi-shares').innerText=`${d.shares_accepted} / ${d.shares_rejected}`;
+    live=d;
+    const activeUrl=(d.dual_pool&&d.dual_pool.primary&&d.dual_pool.primary.url)||'--';
+    document.getElementById('top-pool').innerText=activeUrl.replace(/^stratum\+tcp:\/\//,'');
+    document.getElementById('pool-dot').className='dot '+((d.dual_pool&&d.dual_pool.primary&&d.dual_pool.primary.status==='mining')?'':'bad');
+    document.getElementById('top-prof').innerText=d.profile.toUpperCase();
+    document.getElementById('top-freq').innerText=(d.frequency_mhz||0)+' MHz';
+    document.getElementById('top-mv').innerText=d.voltage_mv+' mV';
+    document.getElementById('top-eff').innerText=d.efficiency_j_th.toFixed(1)+' J/TH';
+    document.getElementById('top-fw').innerText=d.firmware||'Freedom-OS-v0.5';
+
+    document.getElementById('ov-hash').innerHTML=`${d.hashrate_ths.toFixed(2)}<span class="hero-unit">TH/s</span>`;
+    document.getElementById('ov-shares').innerText=`Acc ${d.shares_accepted} · Rej ${d.shares_rejected} · HW ${d.hw_errors} · Ping ${d.ping_ms} ms`;
+    document.getElementById('ov-pwr').innerText=`${d.power_w} / 141 W`;
+    document.getElementById('bar-pwr').style.width=Math.min(100,(d.power_w/141)*100)+'%';
+    document.getElementById('ov-temp').innerText=`${d.temperature_c}°C / ${d.outlet_temp_c}°C`;
+    const tb=document.getElementById('bar-temp');tb.style.width=Math.min(100,(d.temperature_c/95)*100)+'%';tb.className=(d.temperature_c>=80?'red':(d.temperature_c>=70?'amber':''));
+    document.getElementById('ov-fan').innerText=`${d.fan_pct}% · ${d.fan_rpm} RPM`;
+    document.getElementById('bar-fan').style.width=Math.min(100,d.fan_pct)+'%';
+    document.getElementById('ov-fanmode').innerText=(d.fan&&d.fan.manual_pct>=15)?'FIXED':'AUTO';
+    document.getElementById('ov-pareto').innerText=(d.pareto&&d.pareto.best_j_th>0)?`Best ${d.pareto.best_j_th.toFixed(1)} J/TH`:'Collecting';
+    document.getElementById('ov-reason').innerText=d.autotune.reason||'nominal';
+    document.getElementById('ov-dp-desc').innerText=`${d.dual_pool.mode.toUpperCase()} (${d.dual_pool.ratio_pct}% / ${100-d.dual_pool.ratio_pct}%)`;
+
     const h=Math.floor(d.uptime_sec/3600),m=Math.floor((d.uptime_sec%3600)/60);
-    document.getElementById('kpi-uptime').innerText=`Uptime: ${h}h ${m}m \u2022 Blocks: ${d.found_blocks||0}`;
-    document.getElementById('chart-badge').innerText=`${d.hashrate_ths.toFixed(2)} TH/s`;
-    if(d.watchdog)document.getElementById('wdt-badge').innerText='WDT: '+(d.watchdog.status||'HEALTHY').toUpperCase();
-    hashHistory.shift();hashHistory.push(d.hashrate_ths);drawHashChart();
+    document.getElementById('rail-up').innerText=`${h}h ${m}m`;
+    if(d.watchdog){
+      document.getElementById('wdt-txt').innerText='WDT: '+d.watchdog.status.toUpperCase();
+      document.getElementById('wdt-dot').className='dot '+(d.watchdog.status==='healthy'?'':'warn');
+    }
 
-    document.getElementById('dash-dp-mode').innerText=`Mode: ${d.dual_pool.mode.toUpperCase()} (${d.dual_pool.ratio_pct}% / ${100-d.dual_pool.ratio_pct}%)`;
-    document.getElementById('dash-dp-bar').style.width=d.dual_pool.ratio_pct+'%';
-    document.getElementById('dash-pa-status').innerText=d.dual_pool.primary.status.toUpperCase();
-    document.getElementById('dash-pa-url').innerText=d.dual_pool.primary.url||'--';
-    document.getElementById('dash-pa-shares').innerText=`Accepted: ${d.dual_pool.primary.shares_accepted} | Rejected: ${d.dual_pool.primary.shares_rejected}`;
-    document.getElementById('dash-pb-status').innerText=d.dual_pool.secondary.status.toUpperCase();
-    document.getElementById('dash-pb-url').innerText=d.dual_pool.secondary.url||'--';
-    document.getElementById('dash-pb-shares').innerText=`Accepted: ${d.dual_pool.secondary.shares_accepted} | Rejected: ${d.dual_pool.secondary.shares_rejected}`;
+    hist.shift();hist.push(d.hashrate_ths);drawChart();
+    renderPoolTable(d.dual_pool);renderAsics(d.asics,d.inlet_temp_c,d.outlet_temp_c);drawLcd();
+    profs.forEach(k=>{const el=document.getElementById('pcard-'+k);if(el)el.classList.toggle('sel',k===d.profile);});
+    document.getElementById('at-badge').innerText=d.autotune.throttled?'THROTTLED':'ACTIVE';
+    document.getElementById('at-reason').innerText=d.autotune.reason||'nominal';
+    if(d.pareto&&d.pareto.best_j_th>0)document.getElementById('pareto-best-lbl').innerText=`Pareto: ${d.pareto.best_j_th.toFixed(1)} J/TH @ ${d.pareto.best_mv}mV/${d.pareto.best_mhz}MHz`;
+    if(d.fan)document.getElementById('fan-mode-badge').innerText=(d.fan.manual_pct<0?'AUTO PID':'FIXED '+d.fan.manual_pct+'%');
 
-    if(d.pareto&&d.pareto.best_j_th>0)
-      document.getElementById('pareto-best-lbl').innerText=`Pareto Best: ${d.pareto.best_j_th.toFixed(1)} J/TH @ ${d.pareto.best_mv}mV/${d.pareto.best_mhz}MHz`;
-    if(d.fan)
-      document.getElementById('fan-mode-badge').innerText=(d.fan.manual_pct<0?'AUTO PID':'MANUAL '+d.fan.manual_pct+'%');
-
-    if(!controlsHydrated){
-      controlsHydrated=true;
+    if(!hydrated){
+      hydrated=true;
       document.getElementById('dp-en').checked=!!d.dual_pool.enabled;
       document.getElementById('dp-ratio').value=d.dual_pool.ratio_pct||70;
-      setDpMode(d.dual_pool.mode==='split'?'split':'failover');updateRatioLabel();
-      if(d.led){
-        document.getElementById('led-en').checked=!!d.led.enabled;
-        pickLedColor('#'+(d.led.color||'F7931A').replace('#',''));
-        document.getElementById('led-br').value=d.led.brightness_pct??75;
-        document.getElementById('led-br-lbl').innerText=(d.led.brightness_pct??75)+'%';
-        pickLedMode(d.led.mode||'breathe');
-      }
-      if(d.display){
-        document.getElementById('disp-en').checked=!!d.display.enabled;
-        document.getElementById('disp-br').value=d.display.brightness_pct??85;
-        document.getElementById('disp-br-lbl').innerText=(d.display.brightness_pct??85)+'%';
-        document.getElementById('disp-rot').checked=!!d.display.auto_rotate;
-        pickDispScreen(d.display.screen||0);
-      }
-      if(d.sound){
-        document.getElementById('snd-mute').checked=!!d.sound.muted;
-        document.getElementById('snd-share').checked=!!d.sound.on_share;
-        document.getElementById('snd-block').checked=!!d.sound.on_block;
-      }
+      setDpMode(d.dual_pool.mode==='split'?'split':'failover');updateRatio();
+      if(d.led){document.getElementById('led-en').checked=!!d.led.enabled;pickColor('#'+(d.led.color||'e89217').replace('#',''));document.getElementById('led-br').value=d.led.brightness_pct??75;document.getElementById('led-br-lbl').innerText=(d.led.brightness_pct??75)+'%';pickLed(d.led.mode||'breathe');}
+      if(d.display){document.getElementById('disp-en').checked=!!d.display.enabled;document.getElementById('disp-br').value=d.display.brightness_pct??85;document.getElementById('disp-br-lbl').innerText=(d.display.brightness_pct??85)+'%';document.getElementById('disp-rot').checked=!!d.display.auto_rotate;pickScreen(d.display.screen||0);}
+      if(d.sound){document.getElementById('snd-mute').checked=!!d.sound.muted;document.getElementById('snd-share').checked=!!d.sound.on_share;document.getElementById('snd-block').checked=!!d.sound.on_block;}
       if(d.vf&&d.vf.target_mv>0){document.getElementById('vf-mv').value=d.vf.target_mv;document.getElementById('vf-mv-lbl').innerText=d.vf.target_mv+' mV';}
       if(d.vf&&d.vf.target_mhz>0){document.getElementById('vf-mhz').value=d.vf.target_mhz;document.getElementById('vf-mhz-lbl').innerText=d.vf.target_mhz+' MHz';}
       if(d.fan&&d.fan.manual_pct>=15){document.getElementById('fan-pct').value=d.fan.manual_pct;document.getElementById('fan-pct-lbl').innerText=d.fan.manual_pct+'%';}
     }
     if(!document.getElementById('inp-p1').value){
-      document.getElementById('inp-p1').value=d.dual_pool.primary.url||'';
-      document.getElementById('inp-w1').value=d.dual_pool.primary.worker||'';
-      document.getElementById('inp-p2').value=d.dual_pool.secondary.url||'';
-      document.getElementById('inp-w2').value=d.dual_pool.secondary.worker||'';
-      if(d.dual_pool.tertiary){
-        document.getElementById('inp-p3').value=d.dual_pool.tertiary.url||'';
-        document.getElementById('inp-w3').value=d.dual_pool.tertiary.worker||'';
-      }
+      document.getElementById('inp-p1').value=d.dual_pool.primary.url||'';document.getElementById('inp-w1').value=d.dual_pool.primary.worker||'';
+      document.getElementById('inp-p2').value=d.dual_pool.secondary.url||'';document.getElementById('inp-w2').value=d.dual_pool.secondary.worker||'';
+      if(d.dual_pool.tertiary){document.getElementById('inp-p3').value=d.dual_pool.tertiary.url||'';document.getElementById('inp-w3').value=d.dual_pool.tertiary.worker||'';}
     }
-    document.getElementById('at-status-badge').innerText=d.autotune.throttled?'THROTTLED':'ACTIVE';
-    document.getElementById('at-reason').innerText=d.autotune.reason||'nominal';
-    allProfiles.forEach(k=>{const el=document.getElementById('pcard-'+k);if(el)el.classList.toggle('selected',k===d.profile);});
-    renderAsics(d.asics);drawLcd();
-    document.getElementById('api-live-json').innerText=JSON.stringify(d,null,2);
-  }).catch(()=>{renderAsics(null);drawHashChart();drawLcd();});
+    document.getElementById('api-json').innerText=JSON.stringify(d,null,2);
+  }).catch(()=>{renderAsics(null);drawChart();drawLcd();});
 }
-window.addEventListener('resize',drawHashChart);
-buildLedStrip();syncLedPreview();renderAsics(null);drawHashChart();drawLcd();poll();setInterval(poll,2000);
+window.addEventListener('resize',drawChart);
+initStrip();syncLed();renderAsics(null);drawChart();drawLcd();poll();setInterval(poll,2000);
 </script>
 </body>
 </html>

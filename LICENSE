@@ -1,0 +1,23 @@
+Avalon Nano 3S Freedom OS v0.5
+License & Open-Source Attribution Notice
+
+1. cgminer Core & Freedom OS Extensions (freedom_ext.*, http.c, dashboard.html, scripts/)
+   Licensed under the GNU General Public License v3.0 (GPLv3).
+   See cg_miner/cgminer/COPYING for the full GPLv3 license text.
+
+   Portions Copyright (C) Con Kolivas & cgminer contributors
+   Portions Copyright (C) 2025 Canaan Creative Co., Ltd.
+   Portions Copyright (C) 2026 Freedom OS / Wx256-MIN contributors
+
+2. Avalon Driver Components (driver-avalon.c / driver-avalon.h)
+   Licensed under the Canaan BSD-2-Clause license preserved in the file headers.
+
+3. Inspirations
+   Telemetry/tuner architecture draws from open-source work in:
+   - Canaan Creative: https://github.com/Canaan-Creative/Avalon_Nano3s
+   - Canaan Linux SDK: https://github.com/Canaan-Creative/canaan_sdk_for_linux
+   - IxTech Mujina: https://github.com/IxTechCrypto/mujina
+
+4. Firmware Warranty Disclaimer
+   THE SOFTWARE AND FIRMWARE IMAGES ARE PROVIDED "AS IS", WITHOUT WARRANTY OF ANY
+   KIND, EXPRESS OR IMPLIED. FLASHING CUSTOM FIRMWARE TO HARDWARE IS AT YOUR OWN RISK.

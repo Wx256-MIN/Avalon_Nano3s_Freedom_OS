@@ -3,7 +3,7 @@
 Custom firmware and machined-instrument WebUI for the **Canaan Avalon Nano 3S** (`K230` + 12× 4nm `A3197S` ASICs), compiled directly against Canaan's official `Avalon_Nano3s` and `canaan_sdk_for_linux` sources (`FW_VERSION=50`).
 
 > **[Download Latest Release (`v0.5`)](https://github.com/Wx256-MIN/Avalon_Nano3s_Freedom_OS/releases/tag/v0.5)** · Artifact: `Avalon_Nano3s_Freedom_Official_v0.5.kdimg` (`35,885,056` bytes)  
-> SHA-256: `BCB1D9CDC6CB0934833E3F82E02C5325B0555474DBB6D15B707499868FC9DB38`
+> SHA-256: `915301E2FB026B17C67372576EB3141507D2D6A289B4D31DBC6FE9F1F18E8011`
 
 ---
 

@@ -1,12 +1,13 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-export PATH="$HOME/xuantie900/Xuantie-900-gcc-linux-5.10.4-glibc-x86_64-V2.6.0/bin:$PATH"
-
-SRC_DIR="/mnt/c/Users/NIVYAPRINT/Downloads/Avalon_Nano3s_official"
+SRC_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 OUT="$SRC_DIR/output"
 WORK="/tmp/freedom_official_pkg"
-MK_KDIMG="/mnt/c/Users/NIVYAPRINT/Downloads/Nano3S-Freedom-OS-v0.3/Nano3S-Freedom-OS-v0.3/tools/mk_kdimg.py"
+MK_KDIMG="$SRC_DIR/scripts/mk_kdimg.py"
+TARGET_KDIMG="${1:-$OUT/Avalon_Nano3s_Freedom_Official_v0.5.kdimg}"
+
+export PATH="$SRC_DIR/toolchain/Xuantie-900-gcc-linux-5.10.4-glibc-x86_64-V2.6.0/bin:$HOME/xuantie900/Xuantie-900-gcc-linux-5.10.4-glibc-x86_64-V2.6.0/bin:$PATH"
 
 echo "[*] Extracting clean official app & sysimages (Linux ext4 staging for rootfs perms)..."
 rm -rf "$WORK" "$OUT/app.ubifs" "$OUT/app.ubi" "$OUT/kdimg_staging"
@@ -68,7 +69,6 @@ cat > "$OUT/kdimg_staging/kdimg_manifest.json" << 'EOF'
 }
 EOF
 
-TARGET_KDIMG="/mnt/c/Users/NIVYAPRINT/Downloads/Avalon_Nano3s_Freedom_Official_v0.5.kdimg"
 python3 "$MK_KDIMG" pack "$OUT/kdimg_staging/kdimg_manifest.json" -o "$TARGET_KDIMG"
 python3 "$MK_KDIMG" verify "$TARGET_KDIMG"
 

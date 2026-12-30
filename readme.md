@@ -1,25 +1,32 @@
 # Avalon Nano 3S — Freedom OS v0.5 (Mujina Edition)
 
-Custom firmware and machined-instrument WebUI for the **Canaan Avalon Nano 3S** (`K230` + 12× 4nm `A3197S` ASICs), compiled directly against Canaan's official `Avalon_Nano3s` and `canaan_sdk_for_linux` sources (`FW_VERSION=50`).
+Custom firmware and OLED Bento WebUI (`dashboard.html`, `login.html`, `cgpools.html`, and interactive `docs/preview.html`) for the **Canaan Avalon Nano 3S** (`K230` + 12× 4nm `A3197S` ASICs), compiled directly against Canaan's official `Avalon_Nano3s` and `canaan_sdk_for_linux` sources (`FW_VERSION=50`).
 
 > **[Download Latest Release (`v0.5`)](https://github.com/Wx256-MIN/Avalon_Nano3s_Freedom_OS/releases/tag/v0.5)** · Artifact: `Avalon_Nano3s_Freedom_Official_v0.5.kdimg` (`35,885,056` bytes)  
-> SHA-256: `915301E2FB026B17C67372576EB3141507D2D6A289B4D31DBC6FE9F1F18E8011`
+> SHA-256: `7680170615645248B7AB9BFA89956141F37E67E8CD17B7E27081112860BCC14D`
 
 ---
 
-## Interface Previews
+## Interface Previews (OLED Bento Command Deck)
 
-### Overview — Live Instrument, Twin Dials & Round Best Diff
-![Freedom OS v0.5 Overview](docs/screenshots/01-overview.png)
+### Command Deck — Live Telemetry, Twin Dials, Round Best Diff & Active Pools
+![Freedom OS v0.5 Command Deck](docs/screenshots/01-overview.png)
 
-### Tuning & V/F Bench — Pareto Profiles, Core Voltage/PLL & Fan Override
+### Silicon & Tuning — Pareto Profiles, Direct V/F Bench & Fan Override
 ![Tuning and V/F Bench](docs/screenshots/02-tuning-vf.png)
 
-### Silicon Array — Dual-Bank 12-ASIC A3197S Hashboard Map
+### Silicon Array — Dual-Bank 12-ASIC A3197S Hashboard PCB Map
 ![12-ASIC Silicon Array](docs/screenshots/03-silicon-array.png)
 
-### Peripherals — WS2812 Share-Pulse LEDs, ST7789 SPI LCD & Piezo Buzzer
-![LED, LCD and Buzzer Controls](docs/screenshots/04-peripherals.png)
+### Hardware & Pools — Stratum Split, WS2812 9-LED Engine & Piezo Buzzer
+![LED, Pool Split and Buzzer Controls](docs/screenshots/04-peripherals.png)
+
+### ST7789 240x240 SPI Display Twin & REST / Prometheus Inspector
+![ST7789 Display and API Inspector](docs/screenshots/05-lcd-api.png)
+
+### Unified QR Login & Offline CGI Pool Editor
+![OLED Bento QR Login](docs/screenshots/06-login.png)
+![OLED Bento CGI Pool Editor](docs/screenshots/07-cgpools.png)
 
 ---
 
@@ -70,7 +77,7 @@ Custom firmware and machined-instrument WebUI for the **Canaan Avalon Nano 3S** 
 ## Safety & Flashing Notes
 
 > **Beta Firmware Notice:** Freedom OS v0.5 is compiled cleanly with RISC-V Xuantie-900 GCC and verified (`10/10 [OK]` partitions via `mk_kdimg.py verify`), but has not yet completed long-duration soak tests on physical hardware.
-> - **Stock Boot & Power Safety Preserved:** Bootloaders (`u-boot-spl`, `u-boot`), `rtt`, Linux kernel, `rootfs_ubi`, and `mm_miner` are **100% unmodified stock Canaan binaries** — only `cg_miner` and `dashboard.html` inside `app_ubi` are customized.
+> - **Stock Boot & Power Safety Preserved:** Bootloaders (`u-boot-spl`, `u-boot`), `rtt`, Linux kernel, `rootfs_ubi`, and `mm_miner` are **100% unmodified stock Canaan binaries** — only `cg_miner`, `dashboard.html`, `login.html`, and `cgpools.html` inside `app_ubi` are customized.
 > - **Recovery:** Always keep Canaan's official factory `.kdimg` and **K230BurningTool** ready before flashing via USB-C Boot mode.
 > - **Network Exposure:** `/api/*` REST endpoints have no authentication cookie check; run only on a trusted LAN.
 
